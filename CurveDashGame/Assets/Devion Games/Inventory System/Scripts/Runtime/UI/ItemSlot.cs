@@ -189,14 +189,9 @@ namespace DevionGames.InventorySystem
         }
 
         private void ShowTooltip() {
-            if (Container.ShowTooltips && this.isActiveAndEnabled && dragObject == null && ObservedItem != null)
-            {
-                if (this.m_DelayTooltipCoroutine != null)
-                {
-                    StopCoroutine(this.m_DelayTooltipCoroutine);
-                }
-                this.m_DelayTooltipCoroutine = StartCoroutine(DelayTooltip(0.3f));
-            }
+            // Curve-Dash: the hover/press-and-hold tooltip is disabled. Item details are opened explicitly
+            // via the action sheet's "Details" button instead, so a finger resting on a slot (or swapping an
+            // item) never auto-pops the detail tooltip. Intentionally a no-op.
         }
 
         private void CloseTooltip() {
@@ -525,13 +520,13 @@ namespace DevionGames.InventorySystem
                     }
                     else
                     {
+                        // Curve-Dash: do NOT re-open the detail tooltip after swapping/equipping an item.
                         CloseTooltip();
-                        ShowTooltip();
                     }
                 } else {
                     UnityEngine.Debug.Log($"<color=lime>[ItemSlot] MoveItem() returned true! Item '{ObservedItem?.DisplayName}' successfully moved/equipped to destination container.</color>");
+                    // Curve-Dash: do NOT re-open the detail tooltip after swapping/equipping an item.
                     CloseTooltip();
-                    ShowTooltip();
                 }
               
             } else if(IsCooldown && !IsEmpty){
