@@ -36,8 +36,10 @@ namespace STG.CurveDash
 
         private Font _font;
         private GameObject _root;
+        private RectTransform _panel;   // the context-menu box (positioned above the rolled item)
+        private Image _panelImg;        // its translucent background
+        private Image _panelBorderImg;  // a standout outline around the panel
         private RectTransform _bar;     // horizontal strip that holds the currency slots
-        private Text _title;
         private Text _hint;             // transient message (e.g. roll failure reason)
 
         private CurveDashEquipmentAdapter _item;
@@ -64,7 +66,49 @@ namespace STG.CurveDash
             _changed = false;
             ShowRoot(true);
             RebuildBar(null);
-            ShowDetail(); // show Devion's detail window alongside the bar from the start
+            PositionAboveSlot();  // pop up directly over the rolled item, overlaying the bag UI
+            ShowDetail();         // show Devion's detail window alongside the bar from the start
+        }
+
+        // Places the context menu just above the rolled item's slot (centred on it, clamped on screen;
+        // flips below the slot when there isn't room above). Overlays the inventory UI via our canvas order.
+        private void PositionAboveSlot()
+        {
+            if (_panel == null || _slot == null) return;
+            var canvas = _panel.GetComponentInParent<Canvas>();
+            var slotRT = _slot.transform as RectTransform;
+            if (canvas == null || slotRT == null) return;
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_panel);
+
+            // Our canvas is ScreenSpaceOverlay; the slot may live on a different (camera) canvas.
+            var ourCam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var slotCanvas = _slot.GetComponentInParent<Canvas>();
+            var slotCam = (slotCanvas != null && slotCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                ? slotCanvas.worldCamera : null;
+            float scale = canvas.scaleFactor <= 0f ? 1f : canvas.scaleFactor;
+
+            var corners = new Vector3[4];
+            slotRT.GetWorldCorners(corners); // 0=BL, 1=TL, 2=TR, 3=BR
+            Vector2 bl = RectTransformUtility.WorldToScreenPoint(slotCam, corners[0]);
+            Vector2 tr = RectTransformUtility.WorldToScreenPoint(slotCam, corners[2]);
+            float slotCenterX = (bl.x + tr.x) * 0.5f;
+            float slotTopY = Mathf.Max(bl.y, tr.y);
+            float slotBottomY = Mathf.Min(bl.y, tr.y);
+
+            Vector2 panelSize = _panel.rect.size * scale; // canvas units -> screen pixels
+            const float gap = 14f, edge = 10f;
+
+            // Pivot is bottom-centre: park it a small gap above the slot's top edge.
+            float x = Mathf.Clamp(slotCenterX, panelSize.x * 0.5f + edge, Screen.width - panelSize.x * 0.5f - edge);
+            float y = slotTopY + gap;
+            if (y + panelSize.y > Screen.height - edge)          // not enough room above -> drop below the slot
+                y = slotBottomY - gap - panelSize.y;
+            y = Mathf.Clamp(y, edge, Screen.height - panelSize.y - edge);
+
+            var canvasRT = canvas.transform as RectTransform;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRT, new Vector2(x, y), ourCam, out var lp))
+                _panel.anchoredPosition = lp;
         }
 
         private void Close()
@@ -99,8 +143,16 @@ namespace STG.CurveDash
             ClearBar();
             if (_item == null) { Close(); return; }
 
-            var rarity = _item.EffectiveRarity;
-            _title.text = $"<b>Roll</b>  <color={RarityHex(rarity)}>{EscapeRich(_item.DisplayName)}</color> <color=#9aa0aa>({rarity})</color>";
+            // Rounded translucent backdrop + standout border (sprites only resolvable once Devion's UI is live).
+            if (_panelImg != null && _panelImg.sprite == null && BgSprite != null)
+            { _panelImg.sprite = BgSprite; _panelImg.type = Image.Type.Sliced; }
+            if (_panelBorderImg != null && _panelBorderImg.sprite == null && OutlineSprite != null)
+            {
+                _panelBorderImg.sprite = OutlineSprite;
+                _panelBorderImg.type = Image.Type.Sliced;
+                _panelBorderImg.pixelsPerUnitMultiplier = 0.5f;           // thicker stroke so all 4 edges read clearly
+                _panelBorderImg.color = new Color(1f, 0.84f, 0.40f, 1f);  // solid warm gold edge so the menu pops
+            }
 
             foreach (ItemRollService.RollCurrency c in System.Enum.GetValues(typeof(ItemRollService.RollCurrency)))
                 AddCurrencySlot(c);
@@ -109,72 +161,110 @@ namespace STG.CurveDash
             _hint.gameObject.SetActive(!string.IsNullOrEmpty(message));
         }
 
-        // One action-bar-style slot: a square frame with the orb icon, an owned-count badge and a short
-        // name caption. Eligible orbs are tappable and lit; ineligible ones are dimmed and inert.
+        // One orb cell, built to match the action-bar look but fully self-contained (no Devion Slot clone,
+        // so every cell is identical): a full-cell rounded dark background ("icon bg"), the orb icon, a
+        // full-cell dashed rounded outline (Devion's "Rounded Square Dotted Outline" sprite) and an owned-
+        // count badge. Eligible orbs roll on tap; ineligible ones are dimmed but stay tappable to explain why.
         private void AddCurrencySlot(ItemRollService.RollCurrency c)
         {
             var type = ItemRollService.ToCurrencyType(c);
             int count = ItemRollService.CountCurrency(type);
             bool eligible = ItemRollService.IsEligible(_item, c, out string reason);
 
-            // Cell = vertical: [square slot button] + [name caption].
-            var cell = new GameObject("Cell", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            // Cell root = full-cell dark rounded background + button + dim group.
+            var cell = new GameObject("Orb", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(Button), typeof(LayoutElement));
             cell.transform.SetParent(_bar, false);
-            cell.GetComponent<LayoutElement>().preferredWidth = 132f;
-            var cvlg = cell.GetComponent<VerticalLayoutGroup>();
-            cvlg.spacing = 6f; cvlg.childAlignment = TextAnchor.UpperCenter;
-            cvlg.childControlWidth = true; cvlg.childControlHeight = true;
-            cvlg.childForceExpandWidth = true; cvlg.childForceExpandHeight = false;
+            var le = cell.GetComponent<LayoutElement>();
+            le.preferredWidth = le.preferredHeight = 116f;
+            le.minWidth = le.minHeight = 116f;
+            var bg = cell.GetComponent<Image>();
+            if (BgSprite != null) { bg.sprite = BgSprite; bg.type = Image.Type.Sliced; }
+            bg.color = new Color(0f, 0f, 0f, 0.5f); // icon background, fills the whole cell
+            bg.raycastTarget = true;
 
-            // Square slot.
-            var slot = new GameObject("Slot", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline), typeof(LayoutElement));
-            slot.transform.SetParent(cell.transform, false);
-            slot.GetComponent<LayoutElement>().minHeight = 124f;
-            var slotImg = slot.GetComponent<Image>();
-            slotImg.color = eligible ? new Color(0.16f, 0.18f, 0.14f, 1f) : new Color(0.12f, 0.12f, 0.15f, 1f);
-            var outline = slot.GetComponent<Outline>();
-            outline.effectColor = eligible ? new Color(1f, 0.85f, 0.4f, 0.9f) : new Color(0.3f, 0.32f, 0.4f, 0.8f);
-            outline.effectDistance = new Vector2(2f, -2f);
-            var slotBtn = slot.GetComponent<Button>();
-            if (eligible) { var captured = c; slotBtn.onClick.AddListener(() => DoRoll(captured)); }
-            else slotBtn.interactable = false;
-
-            // Orb icon (centred, inset).
+            // Orb icon — slightly inset so it sits inside the dashed frame.
             var iconGO = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             var irt = (RectTransform)iconGO.transform;
-            irt.SetParent(slot.transform, false);
+            irt.SetParent(cell.transform, false);
             irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one;
-            irt.offsetMin = new Vector2(12f, 12f); irt.offsetMax = new Vector2(-12f, -12f);
+            irt.offsetMin = new Vector2(9f, 9f); irt.offsetMax = new Vector2(-9f, -9f);
             var icon = iconGO.GetComponent<Image>();
-            icon.preserveAspect = true; icon.raycastTarget = false;
+            icon.raycastTarget = false; icon.preserveAspect = true;
             var sprite = ItemRollService.GetCurrencyIcon(type);
-            if (sprite != null) { icon.sprite = sprite; icon.color = eligible ? Color.white : new Color(1, 1, 1, 0.35f); }
-            else icon.color = new Color(0.3f, 0.32f, 0.4f, eligible ? 1f : 0.35f);
+            icon.sprite = sprite; icon.enabled = sprite != null;
 
-            // Count badge (bottom-right corner).
-            var badgeGO = new GameObject("Count", typeof(RectTransform), typeof(Text));
+            // Dashed outline — inset a few px inside the cell so the dashes aren't clipped at the edges.
+            var outGO = new GameObject("DashOutline", typeof(RectTransform), typeof(Image));
+            var ort = (RectTransform)outGO.transform;
+            ort.SetParent(cell.transform, false);
+            ort.anchorMin = Vector2.zero; ort.anchorMax = Vector2.one;
+            ort.offsetMin = new Vector2(4f, 4f); ort.offsetMax = new Vector2(-4f, -4f);
+            var outImg = outGO.GetComponent<Image>();
+            outImg.raycastTarget = false;
+            if (DashSprite != null) { outImg.sprite = DashSprite; outImg.type = Image.Type.Sliced; outImg.color = Color.white; }
+            else outImg.color = new Color(1f, 1f, 1f, 0f); // no dashed sprite found -> draw nothing (avoid a white box)
+
+            // Owned-count badge, bottom-right.
+            AddCountBadge(cell, count);
+
+            // Dim ineligible orbs; keep them tappable so a tap can explain why they can't be used.
+            var cg = cell.GetComponent<CanvasGroup>();
+            cg.alpha = eligible ? 1f : 0.4f; cg.interactable = true; cg.blocksRaycasts = true;
+
+            var btn = cell.GetComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            var cc = c; bool ce = eligible; string cr = reason;
+            string cname = ItemRollService.DisplayName(c).Replace("Orb of ", "").Replace(" Orb", "");
+            btn.onClick.AddListener(() =>
+            {
+                if (ce) DoRoll(cc);
+                else
+                {
+                    _hint.text = $"<color=#ffe9b0>{cname}</color> <color=#c98a8a>— {cr}</color>";
+                    _hint.gameObject.SetActive(true);
+                }
+            });
+        }
+
+        private void AddCountBadge(GameObject slotGO, int count)
+        {
+            var badgeGO = new GameObject("Count", typeof(RectTransform), typeof(Text), typeof(Outline));
             var brt = (RectTransform)badgeGO.transform;
-            brt.SetParent(slot.transform, false);
+            brt.SetParent(slotGO.transform, false);
             brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
-            brt.offsetMin = new Vector2(0f, 4f); brt.offsetMax = new Vector2(-8f, 0f);
+            brt.offsetMin = new Vector2(0f, 3f); brt.offsetMax = new Vector2(-6f, 0f);
             var badge = badgeGO.GetComponent<Text>();
-            badge.font = _font; badge.fontSize = 30; badge.fontStyle = FontStyle.Bold;
+            badge.font = _font; badge.fontSize = 26; badge.fontStyle = FontStyle.Bold;
             badge.alignment = TextAnchor.LowerRight; badge.raycastTarget = false;
-            badge.color = count > 0 ? Color.white : new Color(0.6f, 0.4f, 0.4f, 1f);
-            badge.text = "x" + count;
-            var bo = badgeGO.AddComponent<Outline>(); bo.effectColor = new Color(0, 0, 0, 0.9f); bo.effectDistance = new Vector2(1.2f, -1.2f);
+            badge.color = count > 0 ? Color.white : new Color(1f, 0.55f, 0.55f, 1f);
+            badge.text = count.ToString();
+            var o = badgeGO.GetComponent<Outline>();
+            o.effectColor = new Color(0f, 0f, 0f, 0.9f); o.effectDistance = new Vector2(1.2f, -1.2f);
+        }
 
-            // Name caption (or the reason it's unavailable).
-            var capGO = new GameObject("Caption", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
-            capGO.transform.SetParent(cell.transform, false);
-            capGO.GetComponent<LayoutElement>().minHeight = 44f;
-            var cap = capGO.GetComponent<Text>();
-            cap.font = _font; cap.fontSize = 19; cap.alignment = TextAnchor.UpperCenter; cap.supportRichText = true;
-            cap.horizontalOverflow = HorizontalWrapMode.Wrap; cap.verticalOverflow = VerticalWrapMode.Overflow; cap.raycastTarget = false;
-            string shortName = ItemRollService.DisplayName(c).Replace("Orb of ", "").Replace(" Orb", "");
-            cap.text = eligible
-                ? $"<color=#ffe9b0>{shortName}</color>"
-                : $"<color=#8a8f9c>{shortName}</color>\n<size=16><color=#c98a8a>{reason}</color></size>";
+        // ---------------------------------------------------------------- shared slot sprites (Devion Flat GUI)
+
+        private Sprite _bgSprite;      // "Rounded Square"
+        private Sprite _dashSprite;    // "Rounded Square Dotted Outline"
+        private Sprite _outlineSprite; // "Rounded Square Outline" (solid — used for the panel's standout border)
+
+        private Sprite BgSprite { get { ResolveSprites(); return _bgSprite; } }
+        private Sprite DashSprite { get { ResolveSprites(); return _dashSprite; } }
+        private Sprite OutlineSprite { get { ResolveSprites(); return _outlineSprite; } }
+
+        // Grabs the rounded-square background + dashed/solid outline sprites from whatever's already loaded
+        // (they are in use by Devion's slots at runtime). Re-resolves until the dashed sprite is found.
+        private void ResolveSprites()
+        {
+            if (_dashSprite != null && _bgSprite != null && _outlineSprite != null) return;
+            foreach (var s in Resources.FindObjectsOfTypeAll<Sprite>())
+            {
+                if (s == null) continue;
+                if (s.name == "Rounded Square Dotted Outline") _dashSprite = s;
+                else if (s.name == "Rounded Square Outline") { if (_outlineSprite == null) _outlineSprite = s; }
+                else if (_bgSprite == null && s.name == "Rounded Square") _bgSprite = s;
+                if (_dashSprite != null && _bgSprite != null && _outlineSprite != null) break;
+            }
         }
 
         // ---------------------------------------------------------------- Devion detail tooltip (result)
@@ -294,37 +384,47 @@ namespace STG.CurveDash
             var drt = dim.GetComponent<RectTransform>();
             drt.anchorMin = Vector2.zero; drt.anchorMax = Vector2.one;
             drt.offsetMin = Vector2.zero; drt.offsetMax = Vector2.zero;
-            dim.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+            dim.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.35f);
             dim.GetComponent<Button>().onClick.AddListener(Close);
             _root = dim;
 
-            // Bottom-docked panel (like the action bar): title, the currency strip, a hint line, Close.
+            // A minimal context-menu strip: just the row of currency cells (plus an on-demand hint line).
+            // No title, no Close button — tapping the dim backdrop closes it.
             var panel = new GameObject("Panel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             panel.transform.SetParent(dim.transform, false);
             var prt = panel.GetComponent<RectTransform>();
-            prt.anchorMin = new Vector2(0.5f, 0f); prt.anchorMax = new Vector2(0.5f, 0f);
-            prt.pivot = new Vector2(0.5f, 0f);
-            prt.anchoredPosition = new Vector2(0f, 40f);
-            prt.sizeDelta = new Vector2(900f, 100f);
-            panel.GetComponent<Image>().color = new Color(0.07f, 0.08f, 0.12f, 0.98f);
+            prt.anchorMin = new Vector2(0.5f, 0.5f); prt.anchorMax = new Vector2(0.5f, 0.5f);
+            prt.pivot = new Vector2(0.5f, 0f); // bottom-centre, so it sits just above the rolled item
+            prt.anchoredPosition = Vector2.zero;
+            prt.sizeDelta = new Vector2(560f, 100f); // height driven by the fitter; width holds the cell row
+            _panel = prt;
+            _panelImg = panel.GetComponent<Image>();
+            _panelImg.color = new Color(0.06f, 0.07f, 0.11f, 0.55f); // translucent backdrop (rounded sprite set on first open)
             var pvlg = panel.GetComponent<VerticalLayoutGroup>();
-            pvlg.padding = new RectOffset(28, 28, 22, 24);
-            pvlg.spacing = 14f;
+            pvlg.padding = new RectOffset(18, 18, 16, 16);
+            pvlg.spacing = 8f;
             pvlg.childControlWidth = true; pvlg.childControlHeight = true;
             pvlg.childForceExpandWidth = true; pvlg.childForceExpandHeight = false;
-            pvlg.childAlignment = TextAnchor.UpperCenter;
+            pvlg.childAlignment = TextAnchor.MiddleCenter;
             panel.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            _title = NewText(panel.transform, "", 30, TextAnchor.MiddleCenter);
-            _title.raycastTarget = false;
-            _title.gameObject.AddComponent<LayoutElement>().minHeight = 46f;
+            // Standout border framing the whole panel (overlay — ignores the vertical layout). Sprite set on
+            // first open once Devion's UI sprites are loaded.
+            var border = new GameObject("PanelBorder", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            border.transform.SetParent(panel.transform, false);
+            border.GetComponent<LayoutElement>().ignoreLayout = true;
+            var bordRT = (RectTransform)border.transform;
+            bordRT.anchorMin = Vector2.zero; bordRT.anchorMax = Vector2.one;
+            bordRT.offsetMin = new Vector2(3f, 3f); bordRT.offsetMax = new Vector2(-3f, -3f); // inset so all edges show
+            _panelBorderImg = border.GetComponent<Image>();
+            _panelBorderImg.raycastTarget = false;
 
             // The action-bar-style horizontal strip of orb slots.
             var barGO = new GameObject("CurrencyBar", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             barGO.transform.SetParent(panel.transform, false);
-            barGO.GetComponent<LayoutElement>().minHeight = 176f;
+            barGO.GetComponent<LayoutElement>().minHeight = 124f;
             var hlg = barGO.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 18f; hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.spacing = 16f; hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true; hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
             _bar = (RectTransform)barGO.transform;
@@ -332,16 +432,6 @@ namespace STG.CurveDash
             _hint = NewText(panel.transform, "", 22, TextAnchor.MiddleCenter);
             _hint.raycastTarget = false;
             _hint.gameObject.SetActive(false);
-
-            var close = new GameObject("Close", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-            close.transform.SetParent(panel.transform, false);
-            close.GetComponent<Image>().color = new Color(0.26f, 0.28f, 0.34f, 1f);
-            close.GetComponent<LayoutElement>().minHeight = 80f;
-            close.GetComponent<Button>().onClick.AddListener(Close);
-            var clbl = NewText(close.transform, "Close", 28, TextAnchor.MiddleCenter);
-            var clrt = (RectTransform)clbl.transform;
-            clrt.anchorMin = Vector2.zero; clrt.anchorMax = Vector2.one; clrt.offsetMin = Vector2.zero; clrt.offsetMax = Vector2.zero;
-            clbl.fontStyle = FontStyle.Bold;
         }
 
         private void ShowRoot(bool show) { if (_root != null) _root.SetActive(show); }
@@ -361,17 +451,6 @@ namespace STG.CurveDash
             t.alignment = anchor; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.text = text;
             return t;
-        }
-
-        private static string RarityHex(ItemRarity rarity)
-        {
-            switch (rarity)
-            {
-                case ItemRarity.Magic:  return "#5a8cff";
-                case ItemRarity.Rare:   return "#ffd900";
-                case ItemRarity.Unique: return "#af6025";
-                default:                return "#ffffff";
-            }
         }
 
         private static string EscapeRich(string s) => string.IsNullOrEmpty(s) ? "" : s.Replace("<", "‹");

@@ -204,11 +204,28 @@ namespace STG.CurveDash
             };
         }
 
-        /// <summary>Icon of a currency the player owns (from the first matching bag item), else null.</summary>
+        /// <summary>
+        /// Icon for a currency. Prefers a live owned stack; when the player owns none, falls back to the
+        /// item definition in the Devion database so a greyed/zero orb still shows its icon.
+        /// </summary>
         public static Sprite GetCurrencyIcon(CurrencyType type)
         {
             var item = FindCurrencyItem(type);
-            return item != null ? item.Icon : null;
+            if (item != null && item.Icon != null) return item.Icon;
+
+            ItemDatabase db = null;
+            try { db = InventoryManager.Database; } catch { db = null; }
+            if (db != null)
+            {
+                foreach (var def in db.allItems)
+                {
+                    if (def is CurveDashItemAdapter cda
+                        && cda.OriginalItemData is CurrencyItemData currency
+                        && currency.CurrencyType == type)
+                        return def.Icon != null ? def.Icon : currency.Icon;
+                }
+            }
+            return null;
         }
 
         // First live currency item instance of the given type in the bag (for consumption).
