@@ -13,7 +13,7 @@ namespace STG.CurveDash
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (FindAnyObjectByType<WaveHud>() != null) return;
+            if (GameHud.Available || FindAnyObjectByType<WaveHud>() != null) return; // replaced by the Synty HUD
             var go = new GameObject("[WaveHUD]");
             DontDestroyOnLoad(go);
             go.AddComponent<WaveHud>();
