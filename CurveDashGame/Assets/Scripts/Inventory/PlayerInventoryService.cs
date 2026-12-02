@@ -36,6 +36,7 @@ namespace STG.CurveDash.Inventory
         private readonly CurrencyWallet _wallet;
         private readonly Dictionary<EquipmentSlot, CurveDashItem> _lastEquipped = new Dictionary<EquipmentSlot, CurveDashItem>();
         private bool _enforcingRules;
+        private List<CurveDashItem> _bumpSink; // collects items hand rules take off during EquipReplacing
         private bool _loading;
 
         public PlayerInventoryService(AssetManager assetManager, DataManager dataManager, [Zenject.InjectOptional] CurrencyWallet wallet = null)
@@ -218,6 +219,24 @@ namespace STG.CurveDash.Inventory
             return true;
         }
 
+        /// <summary>
+        /// Equips a new item that is not in the bag (a loot pick). Returns every item it takes off: the previous item
+        /// of the slot plus any the hand rules remove (a two-hander clears the off-hand). The caller salvages them.
+        /// </summary>
+        public List<CurveDashItem> EquipReplacing(CurveDashItem item, EquipmentSlot? slot = null)
+        {
+            var removed = new List<CurveDashItem>();
+            if (item?.Data == null) return removed;
+            var target = slot ?? PickSlotFor(item.Data);
+            if (!target.HasValue || !EquipRules.CanGoInSlot(item.Data, target.Value)) return removed;
+            var previous = Equipment.Get(target.Value);
+            if (previous != null) removed.Add(previous);
+            _bumpSink = removed;
+            try { SetEquipped(target.Value, item); }
+            finally { _bumpSink = null; }
+            return removed;
+        }
+
         /// <summary>Moves the item in <paramref name="slot"/> back to the bag. False if the bag is full.</summary>
         public bool Unequip(EquipmentSlot slot)
         {
@@ -287,7 +306,8 @@ namespace STG.CurveDash.Inventory
                 var bumped = Equipment.Get(bumpSlot);
                 if (bumped == null) return;
                 SetEquipped(bumpSlot, null);
-                if (!AddToBag(bumped))
+                if (_bumpSink != null) _bumpSink.Add(bumped);
+                else if (!AddToBag(bumped))
                     Debug.LogWarning($"[PlayerInventory] Bag full — {bumped} was unequipped by hand rules and could not be stored.");
             }
             finally

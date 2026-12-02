@@ -12,6 +12,7 @@ namespace STG.CurveDash
         private readonly GameAssetCatalog assetCatalog;
         private readonly PlayerInventoryService inventory;
         private readonly CurrencyWallet wallet;
+        private readonly LootOfferService loot;
         private readonly EcsFilter hitItemFilter;
         private readonly EcsPool<ItemPickupComponent> itemPickupPool;
         private readonly EcsPool<ViewLinkComponent> viewLinkPool;
@@ -25,9 +26,10 @@ namespace STG.CurveDash
         private static void ResetStaticState() => _cachedAbilities = null;
 
         public ItemPickupSystem(EcsWorld world, ObjectSpawner spawner, GameAssetCatalog assetCatalog, PlayerInventoryService inventory,
-            [InjectOptional] CurrencyWallet wallet = null)
+            [InjectOptional] CurrencyWallet wallet = null, [InjectOptional] LootOfferService loot = null)
         {
             this.wallet = wallet;
+            this.loot = loot;
             this.spawner = spawner;
             this.inventory = inventory;
             this.assetCatalog = assetCatalog;
@@ -66,6 +68,18 @@ namespace STG.CurveDash
                                     item.RolledRarity = itemView.RolledRarity;
                                     item.RolledItemLevel = itemView.RolledItemLevel;
                                     Debug.Log($"<color=yellow>[ItemPickupSystem] Looted {item.RolledRarity} '{itemView.ItemToGive.ItemName}' iLvl {item.RolledItemLevel} with {item.RolledAffixes.Count} affix(es).</color>");
+                                }
+                                else if (item != null && itemView.RolledItemLevel > 0)
+                                {
+                                    item.RolledRarity = itemView.RolledRarity;
+                                    item.RolledItemLevel = itemView.RolledItemLevel;
+                                }
+
+                                // Gear opens a pick-1-of-3 offer (the game pauses until the player chooses).
+                                if (item != null && loot != null && LootOfferService.IsOfferItem(item.Data))
+                                {
+                                    loot.OfferFor(item);
+                                    continue;
                                 }
 
                                 if (item == null || !inventory.AddToBag(item))

@@ -34,6 +34,7 @@ namespace STG.CurveDash
             Container.BindInterfacesAndSelfTo<PlayerInventoryService>().AsSingle().NonLazy();
             Container.BindExecutionOrder<PlayerInventoryService>(100);
             Container.Bind<ItemRollService>().AsSingle();
+            Container.Bind<LootOfferService>().AsSingle();
 
             // systems
             Container.BindInterfacesAndSelfTo<GemSocketService>().AsSingle();

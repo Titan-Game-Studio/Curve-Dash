@@ -429,6 +429,8 @@ namespace STG.CurveDash
 
         private void GameStart(bool recreateScene)
         {
+            // Offers from the previous run must not keep the game paused.
+            GameInstaller.GlobalContainer?.TryResolve<STG.CurveDash.Inventory.LootOfferService>()?.ClearAll();
             if (recreateScene)
             {
                 ClearScene();

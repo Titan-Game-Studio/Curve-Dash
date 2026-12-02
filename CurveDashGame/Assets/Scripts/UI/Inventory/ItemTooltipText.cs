@@ -126,7 +126,7 @@ namespace STG.CurveDash
             return EquipRules.PreferredSlot(d);
         }
 
-        private static string TypeLabel(ItemData d)
+        public static string TypeLabel(ItemData d)
         {
             switch (d)
             {
