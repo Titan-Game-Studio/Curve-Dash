@@ -111,29 +111,56 @@ namespace STG.CurveDash.EditorTools
 
         const float BarScale = 0.6f;
         const int FlaskSlots = 3;
+        const float FlaskBarScale = 0.5f;
 
-        /// <summary>Row of flask slots above the skill bar, built from the bar's own slot so it matches.</summary>
+        /// <summary>
+        /// Flask bar at the bottom right, above the skill bar: Synty Hotbar03 (level badge + diamond slots) cut down
+        /// to three slots. The badge shows the character level; each slot gets a dark radial overlay for missing charges.
+        /// </summary>
         static void BuildFlaskBar(RectTransform parent, Transform bar)
         {
-            var template = bar.Find("ActionBar/Item_00");
-            if (template == null) return;
-            var row = new GameObject("FlaskBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            var rt = (RectTransform)row.transform;
-            rt.SetParent(parent, false);
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 300f);
-            rt.sizeDelta = new Vector2(FlaskSlots * 150f, 150f);
-            rt.localScale = Vector3.one * 0.62f;
-            var hl = row.GetComponent<HorizontalLayoutGroup>();
-            hl.spacing = 20f;
-            hl.childAlignment = TextAnchor.MiddleCenter;
-            hl.childControlWidth = hl.childControlHeight = false;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = false;
-            for (int i = 0; i < FlaskSlots; i++)
+            var go = Place("ActionBar/HUD_FantasyWarrior_Hotbar03", "FlaskBar", parent,
+                new Vector2(1f, 0f), new Vector2(-14f, 268f), FlaskBarScale);
+            var slots = go.transform.Find("ActionBar");
+            for (int i = slots.childCount - 1; i >= 0; i--)
             {
-                var item = Object.Instantiate(template.gameObject, rt, false);
-                item.name = "Flask_0" + i;
+                var c = slots.GetChild(i);
+                if (!c.name.StartsWith("Item_")) continue;
+                int index = int.Parse(c.name.Substring(5));
+                if (index >= FlaskSlots) { Object.DestroyImmediate(c.gameObject); continue; }
+                c.name = "Flask_0" + index;
+                // Charge overlay: the slot's diamond background, darkened and filled radially.
+                var bg = c.Find("Item/Background/Normal/SPR_Background") as RectTransform;
+                if (bg == null) continue;
+                // Over the icon, under the hotkey.
+                var charge = Object.Instantiate(bg.gameObject, c.Find("Item"), false);
+                charge.name = "Charge";
+                charge.transform.SetAsLastSibling();
+                // Match the background's world placement: the diamond comes from rotated / scaled parents.
+                var crt = (RectTransform)charge.transform;
+                crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+                crt.sizeDelta = bg.rect.size;
+                crt.position = bg.TransformPoint(bg.rect.center);
+                crt.rotation = bg.rotation;
+                var ps = crt.parent.lossyScale;
+                var bs = bg.lossyScale;
+                crt.localScale = new Vector3(bs.x / ps.x, bs.y / ps.y, 1f);
+                c.Find("Item/Input_Hotkey")?.SetAsLastSibling();
+                var img = charge.GetComponent<Image>();
+                img.color = new Color(0f, 0f, 0f, 0.62f);
+                img.type = Image.Type.Filled;
+                img.fillMethod = Image.FillMethod.Radial360;
+                img.fillOrigin = (int)Image.Origin360.Top;
+                img.fillClockwise = false;
+                img.fillAmount = 0f;
             }
+            // Its drop shadow is sized for four slots; shrink the root to the remaining slots so it sits flush right.
+            var shadow = go.transform.Find("SPR_Shadow");
+            if (shadow != null) shadow.gameObject.SetActive(false);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slots);
+            var root = (RectTransform)go.transform;
+            float spare = root.rect.width - ((RectTransform)slots).rect.width; // slots stay centred in the root
+            root.anchoredPosition += new Vector2(spare * 0.5f * FlaskBarScale, 0f);
         }
 
         static GameObject Place(string prefab, string name, RectTransform parent, Vector2 anchor, Vector2 pos, float scale)

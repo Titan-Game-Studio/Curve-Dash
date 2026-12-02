@@ -63,6 +63,8 @@ namespace STG.CurveDash
         TMP_Text _lifeLabel, _manaLabel, _xpLabel;
         readonly List<SkillItem> _items = new List<SkillItem>();
         readonly List<SkillItem> _flasks = new List<SkillItem>();
+        TMP_Text _badgeLevel;
+        Slider _badgeXp;
         PlayerInventoryService _inventory;
         BeltFlaskService _flaskService;
 
@@ -120,9 +122,17 @@ namespace STG.CurveDash
             }
             foreach (var s in new[] { _life, _mana, _xp }) PrepareSlider(s);
 
-            var flaskBar = root.Find("FlaskBar");
+            var flaskBar = root.Find("FlaskBar/ActionBar");
             if (flaskBar != null)
-                foreach (Transform item in flaskBar) _flasks.Add(BindItem(item));
+            {
+                foreach (Transform item in flaskBar)
+                    if (item.name.StartsWith("Flask_")) _flasks.Add(BindFlask(item));
+                _badgeLevel = Find<TMP_Text>(flaskBar, "HUD_PlayerLevel/Content/Label_PlayerLevel");
+                _badgeXp = flaskBar.Find("HUD_PlayerLevel/Content/Background/Slider_Vertical")?.GetComponent<Slider>();
+                PrepareSlider(_badgeXp);
+                var badgeAnim = flaskBar.Find("HUD_PlayerLevel")?.GetComponent<Animator>();
+                if (badgeAnim != null) badgeAnim.enabled = false;
+            }
 
             _objectives = root.Find("Objectives")?.gameObject;
             if (_objectives != null)
@@ -325,6 +335,8 @@ namespace STG.CurveDash
 
             int need = PlayerStatService.ExpToNextLevel(level);
             SetFraction(_xp, exp, need);
+            SetFraction(_badgeXp, exp, need);
+            if (_badgeLevel != null) _badgeLevel.text = level.ToString();
             if (_xpLabel != null) _xpLabel.text = $"Lv {level}  ·  {exp}/{need}";
 
             if (_lastLevel >= 0 && level > _lastLevel) ShowLevelUp(level);
@@ -409,7 +421,7 @@ namespace STG.CurveDash
                 if (showSweep && item.CooldownFill != null) item.CooldownFill.fillAmount = missing;
                 if (item.CooldownLabel != null) item.CooldownLabel.text = "";
 
-                string tag = flask != null && state != null && state.IsActive ? "ON" : null;
+                string tag = flask == null ? null : state != null && state.IsActive ? "ON" : (i + 1).ToString();
                 if (tag != item.Tag)
                 {
                     item.Tag = tag;
@@ -508,6 +520,27 @@ namespace STG.CurveDash
         }
 
         // ------------------------------------------------------------------ helpers
+
+        /// <summary>A Hotbar03 slot in the flask bar: icon, a radial charge overlay and the hotkey tag.</summary>
+        static SkillItem BindFlask(Transform item)
+        {
+            var s = new SkillItem
+            {
+                Root = item.gameObject,
+                Icon = Find<Image>(item, "Item/Icon/ICON"),
+                CooldownFill = Find<Image>(item, "Item/Charge"),
+                Input = item.Find("Item/Input_Hotkey")?.gameObject,
+                InputLabel = Find<TMP_Text>(item, "Item/Input_Hotkey/Input"),
+            };
+            s.Cooldown = s.CooldownFill != null ? s.CooldownFill.gameObject : null;
+            var anim = item.GetComponent<Animator>();
+            if (anim != null) anim.enabled = false;
+            if (s.InputLabel != null) s.InputLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            if (s.Icon != null) { s.Icon.enabled = false; s.Icon.color = Color.white; }
+            if (s.Cooldown != null) s.Cooldown.SetActive(false);
+            if (s.Input != null) s.Input.SetActive(false);
+            return s;
+        }
 
         static SkillItem BindItem(Transform item)
         {
