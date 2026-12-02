@@ -44,6 +44,12 @@ namespace STG.CurveDash
         bool _bossPending;
         float _timer;
 
+        /// <summary>Last constructed instance, for self-bootstrapping UI outside the container (WaveHud).</summary>
+        public static WaveSystem Current { get; private set; }
+
+        /// <summary>True while arena waves are running (arena mode and the game is being played).</summary>
+        public bool Active => settings.ArenaMode && gameState.IsPlaying;
+
         public WavePhase Phase { get; private set; } = WavePhase.Idle;
         public ActData Act => _act ??= settings.Act != null ? settings.Act : ActData.CreateDefault();
         /// <summary>1-based wave number (0 before the first wave).</summary>
@@ -78,6 +84,28 @@ namespace STG.CurveDash
             viewPool = world.GetPool<ViewLinkComponent>();
             enemyPool = world.GetPool<EnemyComponent>();
             healthPool = world.GetPool<EnemyHealthComponent>();
+            Current = this;
+        }
+
+        /// <summary>The strongest living boss of the running wave, for the boss life bar.</summary>
+        public bool TryGetBoss(out string name, out EnemyRank rank, out float life01)
+        {
+            name = null;
+            rank = EnemyRank.Normal;
+            life01 = 0f;
+            foreach (var e in enemyFilter)
+            {
+                ref var ec = ref enemyPool.Get(e);
+                if (ec.Wave != _stamp || ec.Rank <= rank) continue;
+                rank = ec.Rank;
+                name = ec.Data != null && !string.IsNullOrEmpty(ec.Data.MonsterName) ? ec.Data.MonsterName : "Boss";
+                if (healthPool.Has(e))
+                {
+                    ref var h = ref healthPool.Get(e);
+                    life01 = h.MaxHealth > 0f ? Mathf.Clamp01(h.CurrentHealth / h.MaxHealth) : 0f;
+                }
+            }
+            return rank != EnemyRank.Normal;
         }
 
         /// <summary>Back to before wave 1. GameSystem calls this whenever it rebuilds the scene.</summary>

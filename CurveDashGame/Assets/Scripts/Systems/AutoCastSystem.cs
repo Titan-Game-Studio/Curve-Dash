@@ -35,6 +35,7 @@ namespace STG.CurveDash
             public float Interval = MinInterval;
             public float Timer;
             public int Casts;
+            public bool Cooling; // true from a cast until the timer runs out (drives the skill bar sweep)
 
             public string Name => Definition != null ? Definition.DisplayName : Ability != null ? Ability.name : "";
             /// <summary>0 = ready, 1 = just cast.</summary>
@@ -165,6 +166,11 @@ namespace STG.CurveDash
         void TickSlot(Slot s, int player, Transform tr, PlayerView view)
         {
             s.Timer -= Time.deltaTime;
+            if (s.Cooling)
+            {
+                SkillCooldownTracker.Report(s.Ability.AbilityName, Mathf.Max(0f, s.Timer), s.Interval);
+                if (s.Timer <= 0f) s.Cooling = false;
+            }
             if (s.Timer > 0f) return;
 
             Vector3 from = tr.position;
@@ -189,6 +195,7 @@ namespace STG.CurveDash
             s.Ability.Execute(tr.gameObject, point);
             s.Casts++;
             s.Timer = s.Interval;
+            s.Cooling = true;
         }
 
         bool ConditionHolds(Slot s, Vector3 from, float range)
