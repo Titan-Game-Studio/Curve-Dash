@@ -36,6 +36,7 @@ namespace STG.CurveDash
         readonly List<LinkedSupport> _links = new List<LinkedSupport>();
         readonly List<AbilityData> _lastAbilities = new List<AbilityData>();
         PoEAbility _lastPrimary;
+        readonly List<Modifier> _passiveScratch = new List<Modifier>();
 
         bool _dirty = true;
         int _level = 1;
@@ -97,6 +98,16 @@ namespace STG.CurveDash
             if (level < 1) level = 1;
             if (level == _level) return;
             _level = level;
+            _dirty = true;
+        }
+
+        /// <summary>Allocated passive tree nodes. Null = no tree yet (Phase 4 adds the tree UI and save).</summary>
+        public PassiveAllocation Passives { get; private set; }
+
+        /// <summary>Uses <paramref name="allocation"/> for passive modifiers. Call <see cref="MarkDirty"/> after allocating or refunding.</summary>
+        public void SetPassives(PassiveAllocation allocation)
+        {
+            Passives = allocation;
             _dirty = true;
         }
 
@@ -176,6 +187,13 @@ namespace STG.CurveDash
                 float growth = PlayerStatService.AttributeGrowthPerLevel * extraLevels;
                 db.Add(Modifier.Base(StatId.AllAttributes, growth), LevelSource);
                 db.Add(Modifier.Inc(StatId.Damage, DamageIncPerLevel * extraLevels), LevelSource);
+            }
+
+            if (Passives != null)
+            {
+                _passiveScratch.Clear();
+                Passives.AppendModifiers(_passiveScratch);
+                foreach (var m in _passiveScratch) db.Add(m); // each mod already carries its node as source
             }
 
             if (equipment != null)

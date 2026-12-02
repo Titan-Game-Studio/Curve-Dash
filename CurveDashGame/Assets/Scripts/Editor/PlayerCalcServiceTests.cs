@@ -88,6 +88,27 @@ namespace STG.CurveDash.Tests
         }
 
         [Test]
+        public void Passives_AddTheirModifiers()
+        {
+            var nodes = new System.Collections.Generic.List<PassiveNode>
+            {
+                new PassiveNode { Id = 1, Type = PassiveNodeType.Start },
+                new PassiveNode { Id = 2, Mods = { ModTemplate.Fixed(StatId.Life, ModOp.Base, 25) } },
+            };
+            var graph = new PassiveTreeGraph(nodes, new[] { new PassiveEdge(1, 2) }, new[] { 1 });
+            var alloc = new PassiveAllocation(graph, 1);
+
+            var calc = new PlayerCalcService(null, null);
+            calc.Refresh();
+            float before = calc.Defence.Life;
+
+            alloc.AllocatePath(2, 1);
+            calc.SetPassives(alloc);
+            calc.Refresh();
+            Assert.AreEqual(before + 25f, calc.Defence.Life, 0.01f);
+        }
+
+        [Test]
         public void SameInputs_AreCached()
         {
             var calc = new PlayerCalcService(null, null);
