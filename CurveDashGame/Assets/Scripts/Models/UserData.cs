@@ -9,6 +9,11 @@ namespace STG.CurveDash
         public int TotalCoins = 0;
         public string CurrentCharacterId = "Knight_Default";
 
+        // Player identity synced from the linked Google (Play Games) account.
+        // PlayerName = display name, AvatarUrl = remote image URL fetched from GPGS.
+        public string PlayerName = "";
+        public string AvatarUrl = "";
+
         // Persistent character progression — carries level/XP across runs and deaths (RPG-style).
         public int CharacterLevel = 1;
         public int CharacterExp = 0;
