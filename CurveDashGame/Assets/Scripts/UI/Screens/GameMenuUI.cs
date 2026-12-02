@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using STG.CurveDash.Inventory;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace STG.CurveDash
+{
+    /// <summary>
+    /// Menu buttons on the right edge during a run, one per screen (equipment, character, skills). Replaces the
+    /// scene's old inventory / equipment buttons. Hidden outside gameplay and while a loot pick is open.
+    /// </summary>
+    public class GameMenuUI : MonoBehaviour
+    {
+        const int SortingOrder = 600; // above the HUD (480), under the screens
+        static readonly Color ButtonColor = new Color(0.10f, 0.16f, 0.27f, 1f);
+
+        static GameMenuUI _instance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Bootstrap()
+        {
+            if (_instance != null) return;
+            var go = new GameObject("[GameMenuUI]");
+            DontDestroyOnLoad(go);
+            _instance = go.AddComponent<GameMenuUI>();
+        }
+
+        /// <summary>Screens reachable from the menu, top to bottom.</summary>
+        static readonly List<(string label, Func<GameScreen> screen)> Entries = new List<(string, Func<GameScreen>)>
+        {
+            ("Gear", () => EquipmentScreen.Instance),
+        };
+
+        Canvas _canvas;
+        RectTransform _column;
+        GameStateService _gameState;
+        LootOfferService _loot;
+        readonly List<GameScreen> _screens = new List<GameScreen>();
+
+        void Awake()
+        {
+            UIKit.EnsureEventSystem();
+            _canvas = UIKit.Canvas(transform, "GameMenuCanvas", SortingOrder);
+            _column = UIKit.Rect(_canvas.transform, "Menu", typeof(VerticalLayoutGroup));
+            _column.anchorMin = _column.anchorMax = _column.pivot = new Vector2(1f, 1f);
+            _column.anchoredPosition = new Vector2(-24f, -230f);
+            _column.sizeDelta = new Vector2(170f, 0f);
+            UIKit.Vertical(_column, 14f);
+            var fitter = _column.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            foreach (var (label, screen) in Entries)
+            {
+                var get = screen;
+                UIKit.Button(_column, label, ButtonColor, () => Show(get()), 30, 96f);
+            }
+            _canvas.enabled = false;
+        }
+
+        void Show(GameScreen screen)
+        {
+            if (screen == null) return;
+            foreach (var s in _screens) if (s != screen && s.IsOpen) s.Close();
+            if (!_screens.Contains(screen)) _screens.Add(screen);
+            screen.Toggle();
+        }
+
+        void LateUpdate()
+        {
+            var c = GameInstaller.GlobalContainer;
+            if (_gameState == null && c != null) _gameState = c.TryResolve<GameStateService>();
+            if (_loot == null && c != null) _loot = c.TryResolve<LootOfferService>();
+
+            bool playing = _gameState != null && _gameState.HasState && _gameState.Current == GameState.Playing;
+            bool show = playing && (_loot == null || _loot.Current == null);
+            if (_canvas.enabled != show) _canvas.enabled = show;
+
+            // Leaving gameplay (death, title) closes any open screen.
+            if (!playing) foreach (var s in _screens) if (s.IsOpen) s.Close();
+        }
+    }
+}

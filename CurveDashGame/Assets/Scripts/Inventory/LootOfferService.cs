@@ -35,7 +35,6 @@ namespace STG.CurveDash.Inventory
         readonly ItemRollService _craft;
         readonly AssetManager _assets;
         readonly Queue<Offer> _queue = new Queue<Offer>();
-        float _timeScaleBefore = 1f;
 
         public LootOfferService(PlayerInventoryService inventory, SalvageService salvage, CurrencyWallet wallet,
             ItemRollService craft, AssetManager assets)
@@ -125,7 +124,7 @@ namespace STG.CurveDash.Inventory
             _queue.Clear();
             if (Current == null) return;
             Current = null;
-            Time.timeScale = _timeScaleBefore;
+            GamePause.Release(this);
             OfferClosed?.Invoke();
         }
 
@@ -133,11 +132,7 @@ namespace STG.CurveDash.Inventory
 
         void Open(Offer offer)
         {
-            if (Current == null)
-            {
-                _timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
-                Time.timeScale = 0f;
-            }
+            GamePause.Request(this);
             Current = offer;
             OfferChanged?.Invoke(offer);
         }
@@ -147,7 +142,7 @@ namespace STG.CurveDash.Inventory
             Current = null;
             Resolved?.Invoke(message);
             if (_queue.Count > 0) { Open(_queue.Dequeue()); return; }
-            Time.timeScale = _timeScaleBefore;
+            GamePause.Release(this);
             OfferClosed?.Invoke();
         }
 

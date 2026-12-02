@@ -33,8 +33,9 @@ namespace STG.CurveDash.EditorTools
             theme.HeaderFont = AssetDatabase.LoadAssetAtPath<Font>(SyntyFonts + "Grenze/Grenze-SemiBold.ttf");
             theme.HeaderTmpFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SyntyFonts + "Grenze/Grenze-SemiBold SDF.asset");
             theme.Panel = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "HUD/SPR_HUD_FantasyWarrior_Box_Medium_Gradient01.png");
-            theme.Frame = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box_Small02.png");
-            theme.Slot = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "HUD/SPR_HUD_FantasyWarrior_Frame_Box_Small01.png");
+            // Gold frames of the ARPGBar02 skill bar, so panels match the HUD.
+            theme.Frame = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box15.png");
+            theme.Slot = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box18_Variant02.png");
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
             Debug.Log($"[GameHudBuilder] UI theme saved: fonts {theme.BodyFont != null}/{theme.HeaderFont != null}, " +

@@ -400,6 +400,14 @@ namespace STG.CurveDash.Inventory
                         continue;
                     }
 
+                    // There is no bag for gear any more: old bag gear is salvaged into currency.
+                    if (saved.Location == BagLocation && !(data is GemItemData) && _wallet != null)
+                    {
+                        foreach (var (c, n) in SalvageService.YieldOf(item)) _wallet.Add(c, n);
+                        migrated = true;
+                        continue;
+                    }
+
                     if (saved.Location != BagLocation && Enum.TryParse(saved.Location, out EquipmentSlot slot))
                     {
                         var s = Equipment.GetSlot(slot);

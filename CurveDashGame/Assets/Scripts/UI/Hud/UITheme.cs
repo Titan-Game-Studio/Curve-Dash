@@ -12,8 +12,9 @@ namespace STG.CurveDash
     {
         public const string ResourcePath = "UI/UITheme";
 
-        public static readonly Color PanelColor = new Color(0.16f, 0.13f, 0.11f, 0.97f);
+        public static readonly Color PanelColor = new Color(0.05f, 0.08f, 0.13f, 0.97f); // ARPGBar02 navy
         public static readonly Color TextColor = new Color(0.97f, 0.93f, 0.84f, 1f);
+        public static readonly Color SlotColor = new Color(0.03f, 0.07f, 0.13f, 0.95f);
         public static readonly Color Gold = new Color(0.96f, 0.82f, 0.50f, 1f);
 
         static UIThemeData _data;
@@ -66,14 +67,14 @@ namespace STG.CurveDash
             if (image == null || Data == null || Data.Panel == null) return;
             var c = PanelColor;
             c.a = alpha;
-            Decorate(image, Data.Panel, 2.5f, c, 3f, 1.2f);
+            Decorate(image, Data.Panel, 2.5f, c, Data.Frame, 3f, 1.2f);
         }
 
         /// <summary>Framed button tinted with its accent colour (meaning is kept: equip, destroy, ...).</summary>
         public static void Button(Image image, Color accent)
         {
             if (image == null || Data == null || Data.Panel == null) return;
-            Decorate(image, Data.Panel, 4.5f, Color.Lerp(accent, Color.black, 0.08f), 2f, 1.8f);
+            Decorate(image, Data.Panel, 4.5f, Color.Lerp(accent, Color.black, 0.08f), Data.Frame, 2f, 1.8f);
             var label = image.GetComponentInChildren<Text>();
             if (label != null) Label(label);
         }
@@ -82,7 +83,8 @@ namespace STG.CurveDash
         public static void Slot(Image image)
         {
             if (image == null || Data == null || Data.Slot == null) return;
-            Decorate(image, Data.Slot, 2.5f, new Color(0.10f, 0.09f, 0.08f, 0.9f), 0f, 2.5f);
+            // Navy fill with the skill bar's gold slot frame on top.
+            Decorate(image, null, 1f, SlotColor, Data.Slot, 0f, 1.6f);
         }
 
         /// <summary>Themed font and warm text colour on an existing label.</summary>
@@ -114,7 +116,7 @@ namespace STG.CurveDash
         /// transparent (it still catches taps). A sliced sprite on the owner itself would report its border size
         /// to layout groups and stretch buttons and rows.
         /// </summary>
-        static void Decorate(Image owner, Sprite background, float backgroundPpu, Color color, float frameInset, float framePpu)
+        static void Decorate(Image owner, Sprite background, float backgroundPpu, Color color, Sprite frameSprite, float frameInset, float framePpu)
         {
             if (owner.transform.Find("ThemeBg") != null) return;
             var bg = Child(owner, "ThemeBg", 0f);
@@ -125,10 +127,10 @@ namespace STG.CurveDash
             var button = owner.GetComponent<UnityEngine.UI.Button>();
             if (button != null && button.targetGraphic == owner) button.targetGraphic = bg;
 
-            if (Data.Frame == null) return;
+            if (frameSprite == null) return;
             var frame = Child(owner, "ThemeFrame", frameInset);
             frame.transform.SetSiblingIndex(1);
-            Sliced(frame, Data.Frame, framePpu);
+            Sliced(frame, frameSprite, framePpu);
             frame.fillCenter = false;
         }
 
@@ -151,7 +153,7 @@ namespace STG.CurveDash
         static void Sliced(Image image, Sprite sprite, float pixelsPerUnit)
         {
             image.sprite = sprite;
-            image.type = Image.Type.Sliced;
+            image.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
             image.pixelsPerUnitMultiplier = pixelsPerUnit;
             image.fillCenter = true;
         }

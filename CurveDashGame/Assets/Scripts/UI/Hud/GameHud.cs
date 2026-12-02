@@ -182,13 +182,6 @@ namespace STG.CurveDash
             }
         }
 
-        void Start()
-        {
-            // The vials replace the old thin life / mana / shield bars of the scene's player panel.
-            foreach (var old in FindObjectsByType<UIStatBar>(FindObjectsInactive.Include))
-                old.gameObject.SetActive(false);
-        }
-
         void OnDestroy()
         {
             if (_player != null) _player.SocketedSkillsChanged -= MarkSkillsDirty;
@@ -200,11 +193,6 @@ namespace STG.CurveDash
         void LateUpdate()
         {
             ResolveServices();
-
-            // The inventory lives on a lower canvas; step aside while it is open.
-            var store = CurveDashInventoryStore.Instance;
-            bool inventoryOpen = store != null && store.UiOpen.Value;
-            if (_canvas != null && _canvas.enabled == inventoryOpen) _canvas.enabled = !inventoryOpen;
 
             if (_gameState == null || !_gameState.HasState) return;
             var state = _gameState.Current;
