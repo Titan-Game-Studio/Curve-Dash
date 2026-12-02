@@ -23,6 +23,15 @@ namespace STG.CurveDash
 
         public IReadOnlyList<BeltFlaskActiveState> FlaskStates => _beltFlaskStates;
 
+        /// <summary>Charge state of an equipped flask (equipment slot first, then belt), or null.</summary>
+        public BeltFlaskActiveState StateFor(FlaskItemData flask)
+        {
+            if (flask == null) return null;
+            foreach (var s in _equipmentFlaskStates) if (s.Flask == flask) return s;
+            foreach (var s in _beltFlaskStates) if (s.Flask == flask) return s;
+            return null;
+        }
+
         // Raised whenever the set of currently-active flask buffs may have changed: a flask activated or
         // expired, or one was equipped/unequipped. Consumers (PlayerView) re-apply the aggregated buffs to
         // the character sheet on this signal, so application is event-driven, not polled every frame.

@@ -64,11 +64,13 @@ namespace STG.CurveDash.EditorTools
                 crt.offsetMin = crt.offsetMax = Vector2.zero;
 
                 // Bottom: life / mana vials, XP bar, skill bar.
-                var bar = Place("ActionBar/HUD_FantasyWarrior_ARPGBar05", "ARPGBar", crt,
-                    new Vector2(0.5f, 0f), new Vector2(0f, 40f), 0.8f); // ~1330 wide with the vials
+                // ARPGBar02: life / mana globes, two stone dwarves, six skill slots under the XP bar.
+                var bar = Place("ActionBar/HUD_FantasyWarrior_ARPGBar02", "ARPGBar", crt,
+                    new Vector2(0.5f, 0f), new Vector2(0f, 30f), BarScale); // ~1050 wide with the globes
                 var xpLabel = bar.transform.Find("XPBar/Label_XP")?.GetComponent<TMP_Text>();
                 AddVialLabel(bar.transform, "Container_Left/HUD_Container", xpLabel);
                 AddVialLabel(bar.transform, "Container_Right/HUD_Container", xpLabel);
+                BuildFlaskBar(crt, bar.transform);
 
                 // Top left: act / wave objectives. Top centre: boss bar.
                 Place("Objectives_Story_Location/HUD_FantasyWarrior_Objectives01", "Objectives", crt,
@@ -103,6 +105,33 @@ namespace STG.CurveDash.EditorTools
             finally
             {
                 Object.DestroyImmediate(root);
+            }
+        }
+
+        const float BarScale = 0.6f;
+        const int FlaskSlots = 3;
+
+        /// <summary>Row of flask slots above the skill bar, built from the bar's own slot so it matches.</summary>
+        static void BuildFlaskBar(RectTransform parent, Transform bar)
+        {
+            var template = bar.Find("ActionBar/Item_00");
+            if (template == null) return;
+            var row = new GameObject("FlaskBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            var rt = (RectTransform)row.transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 300f);
+            rt.sizeDelta = new Vector2(FlaskSlots * 150f, 150f);
+            rt.localScale = Vector3.one * 0.62f;
+            var hl = row.GetComponent<HorizontalLayoutGroup>();
+            hl.spacing = 20f;
+            hl.childAlignment = TextAnchor.MiddleCenter;
+            hl.childControlWidth = hl.childControlHeight = false;
+            hl.childForceExpandWidth = hl.childForceExpandHeight = false;
+            for (int i = 0; i < FlaskSlots; i++)
+            {
+                var item = Object.Instantiate(template.gameObject, rt, false);
+                item.name = "Flask_0" + i;
             }
         }
 

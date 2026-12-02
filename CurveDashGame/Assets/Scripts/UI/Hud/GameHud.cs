@@ -1,3 +1,4 @@
+using STG.CurveDash.Inventory;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -61,6 +62,9 @@ namespace STG.CurveDash
         Slider _life, _mana, _xp;
         TMP_Text _lifeLabel, _manaLabel, _xpLabel;
         readonly List<SkillItem> _items = new List<SkillItem>();
+        readonly List<SkillItem> _flasks = new List<SkillItem>();
+        PlayerInventoryService _inventory;
+        BeltFlaskService _flaskService;
 
         GameObject _objectives;
         TMP_Text _objHeader;
@@ -115,6 +119,10 @@ namespace STG.CurveDash
                     foreach (Transform item in actionBar) _items.Add(BindItem(item));
             }
             foreach (var s in new[] { _life, _mana, _xp }) PrepareSlider(s);
+
+            var flaskBar = root.Find("FlaskBar");
+            if (flaskBar != null)
+                foreach (Transform item in flaskBar) _flasks.Add(BindItem(item));
 
             _objectives = root.Find("Objectives")?.gameObject;
             if (_objectives != null)
@@ -205,6 +213,7 @@ namespace STG.CurveDash
 
             UpdateVitalsAndXp();
             UpdateSkills();
+            UpdateFlasks();
             UpdateWaves();
             UpdateTimers();
         }
@@ -276,6 +285,8 @@ namespace STG.CurveDash
             var c = GameInstaller.GlobalContainer;
             if (_gameState == null && c != null) _gameState = c.TryResolve<GameStateService>();
             if (_stats == null && c != null) _stats = c.TryResolve<PlayerStatService>();
+            if (_inventory == null && c != null) _inventory = c.TryResolve<PlayerInventoryService>();
+            if (_flaskService == null && c != null) _flaskService = c.TryResolve<BeltFlaskService>();
             BindWaves(WaveSystem.Current);
 
             if (_player == null)
@@ -379,6 +390,47 @@ namespace STG.CurveDash
             }
         }
 
+        // ------------------------------------------------------------------ flasks
+
+        static readonly EquipmentSlot[] FlaskSlotOrder = { EquipmentSlot.Flask1, EquipmentSlot.Flask2, EquipmentSlot.Flask3 };
+
+        /// <summary>
+        /// Flask slots: icon of the equipped flask, the empty part of its charges as the cooldown sweep, and "ON"
+        /// while its effect runs. Flasks are used automatically.
+        /// </summary>
+        void UpdateFlasks()
+        {
+            for (int i = 0; i < _flasks.Count; i++)
+            {
+                var item = _flasks[i];
+                var flask = _inventory != null && i < FlaskSlotOrder.Length
+                    ? _inventory.GetEquipped(FlaskSlotOrder[i])?.Data as FlaskItemData : null;
+                if (item.Icon != null)
+                {
+                    var sprite = flask != null ? flask.Icon : null;
+                    if (item.Icon.sprite != sprite) item.Icon.sprite = sprite;
+                    item.Icon.enabled = sprite != null;
+                }
+
+                var state = _flaskService?.StateFor(flask);
+                float max = flask != null ? Mathf.Max(1f, flask.MaxCharges) : 1f;
+                float charges = state != null ? state.CurrentCharges : max;
+                float missing = flask != null ? 1f - Mathf.Clamp01(charges / max) : 0f;
+                bool showSweep = missing > 0.01f;
+                if (item.Cooldown != null && item.Cooldown.activeSelf != showSweep) item.Cooldown.SetActive(showSweep);
+                if (showSweep && item.CooldownFill != null) item.CooldownFill.fillAmount = missing;
+                if (item.CooldownLabel != null) item.CooldownLabel.text = "";
+
+                string tag = flask != null && state != null && state.IsActive ? "ON" : null;
+                if (tag != item.Tag)
+                {
+                    item.Tag = tag;
+                    if (item.Input != null) item.Input.SetActive(tag != null);
+                    if (item.InputLabel != null && tag != null) item.InputLabel.text = tag;
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ waves
 
         void BindWaves(WaveSystem waves)
@@ -471,7 +523,9 @@ namespace STG.CurveDash
 
         static SkillItem BindItem(Transform item)
         {
-            var slot = item.Find("MASK/Item/HUD_ActionBar_Item");
+            // ARPGBar05 names the slot HUD_ActionBar_Item, ARPGBar02 HUD_ActionBar_CooldownItem01: take the first child.
+            var holder = item.Find("MASK/Item");
+            var slot = holder != null && holder.childCount > 0 ? holder.GetChild(0) : null;
             var s = new SkillItem
             {
                 Root = item.gameObject,
@@ -492,6 +546,8 @@ namespace STG.CurveDash
             // The slot's cooldown animator keys the icon sprite; the cooldown is driven from code instead.
             var anim = slot != null ? slot.GetComponent<Animator>() : null;
             if (anim != null) anim.enabled = false;
+            var buttonAnim = item.GetComponent<Animator>(); // hover / press states: the HUD takes no input
+            if (buttonAnim != null) buttonAnim.enabled = false;
             if (s.InputLabel != null) s.InputLabel.textWrappingMode = TextWrappingModes.NoWrap;
             if (s.Icon != null) { s.Icon.enabled = false; s.Icon.color = Color.white; }
             if (s.Cooldown != null) s.Cooldown.SetActive(false);
