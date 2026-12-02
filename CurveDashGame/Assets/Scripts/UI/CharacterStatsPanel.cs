@@ -47,8 +47,7 @@ namespace STG.CurveDash
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _font = UITheme.Font; // Synty theme font (built-in fallback)
             EnsureEventSystem();
             BuildUI();
             SetOpen(false);
@@ -84,7 +83,7 @@ namespace STG.CurveDash
             scaler.matchWidthOrHeight = 0.5f;
 
             // Toggle button — top-right corner.
-            var btn = CreateButton(canvas.transform, "☰ Stats", Toggle);
+            var btn = CreateButton(canvas.transform, "Stats", Toggle);
             var brt = btn.GetComponent<RectTransform>();
             brt.anchorMin = brt.anchorMax = new Vector2(1f, 1f);
             brt.pivot = new Vector2(1f, 1f);
@@ -101,6 +100,7 @@ namespace STG.CurveDash
             prt.sizeDelta = new Vector2(414f, 1180f); // ~2/3 of the previous width
             prt.anchoredPosition = new Vector2(-24f, 0f);
             _panel.GetComponent<Image>().color = new Color(0.06f, 0.07f, 0.10f, 0.65f); // more translucent
+            UITheme.Panel(_panel.GetComponent<Image>(), 0.88f);
 
             // Viewport (masked) inside the panel with a small inset border.
             var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
@@ -170,6 +170,7 @@ namespace STG.CurveDash
             label.fontStyle = FontStyle.Bold;
             label.color = Color.white;
             label.alignment = TextAnchor.MiddleCenter;
+            UITheme.Button(go.GetComponent<Image>(), new Color(0.15f, 0.45f, 0.85f, 0.95f));
             return button;
         }
 

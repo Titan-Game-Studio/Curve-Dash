@@ -14,9 +14,37 @@ namespace STG.CurveDash.EditorTools
         const string Synty = "Assets/Synty/InterfaceFantasyWarriorHUD/Prefabs/";
         const string OutPath = "Assets/Resources/UI/GameHud.prefab";
 
+        const string ThemePath = "Assets/Resources/UI/UITheme.asset";
+        const string SyntySprites = "Assets/Synty/InterfaceFantasyWarriorHUD/Sprites/";
+        const string SyntyFonts = "Assets/Synty/InterfaceFantasyWarriorHUD/Fonts/";
+
+        /// <summary>Creates / refreshes the <see cref="UIThemeData"/> used by the code-built panels.</summary>
+        [MenuItem("Curve-Dash/UI/Build UI Theme")]
+        public static void BuildTheme()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<UIThemeData>(ThemePath);
+            if (theme == null)
+            {
+                theme = ScriptableObject.CreateInstance<UIThemeData>();
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ThemePath));
+                AssetDatabase.CreateAsset(theme, ThemePath);
+            }
+            theme.BodyFont = AssetDatabase.LoadAssetAtPath<Font>(SyntyFonts + "Texturina/Texturina_18pt-SemiBold.ttf");
+            theme.HeaderFont = AssetDatabase.LoadAssetAtPath<Font>(SyntyFonts + "Grenze/Grenze-SemiBold.ttf");
+            theme.HeaderTmpFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SyntyFonts + "Grenze/Grenze-SemiBold SDF.asset");
+            theme.Panel = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "HUD/SPR_HUD_FantasyWarrior_Box_Medium_Gradient01.png");
+            theme.Frame = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box_Small02.png");
+            theme.Slot = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "HUD/SPR_HUD_FantasyWarrior_Frame_Box_Small01.png");
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[GameHudBuilder] UI theme saved: fonts {theme.BodyFont != null}/{theme.HeaderFont != null}, " +
+                      $"sprites {theme.Panel != null}/{theme.Frame != null}/{theme.Slot != null}");
+        }
+
         [MenuItem("Curve-Dash/UI/Build Game HUD")]
         public static void Build()
         {
+            BuildTheme();
             var root = new GameObject("GameHud", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             try
             {

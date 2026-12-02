@@ -45,8 +45,7 @@ namespace STG.CurveDash
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _font = UITheme.Font; // Synty theme font (built-in fallback)
             EnsureEventSystem();
             BuildUI();
             ShowRoot(false);
@@ -171,6 +170,7 @@ namespace STG.CurveDash
             var box = new GameObject("Box", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
             box.transform.SetParent(parent, false);
             box.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.45f);
+            UITheme.Slot(box.GetComponent<Image>());
             var vl = box.GetComponent<VerticalLayoutGroup>();
             vl.padding = new RectOffset(16, 16, 12, 12);
             vl.childControlWidth = true; vl.childControlHeight = true; vl.childForceExpandWidth = true;
@@ -217,6 +217,7 @@ namespace STG.CurveDash
             prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
             prt.sizeDelta = new Vector2(860f, 100f);
             panel.GetComponent<Image>().color = new Color(0.07f, 0.08f, 0.12f, 0.98f);
+            UITheme.Panel(panel.GetComponent<Image>());
             var pvlg = panel.GetComponent<VerticalLayoutGroup>();
             pvlg.padding = new RectOffset(30, 30, 24, 28);
             pvlg.spacing = 16f;
@@ -226,6 +227,7 @@ namespace STG.CurveDash
 
             _title = NewText(panel.transform, "", 32, TextAnchor.MiddleCenter);
             _title.raycastTarget = false;
+            UITheme.Header(_title);
             _title.gameObject.AddComponent<LayoutElement>().minHeight = 56f;
             _content = (RectTransform)panel.transform;
         }
@@ -255,6 +257,7 @@ namespace STG.CurveDash
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
             lrt.offsetMin = new Vector2(16f, 0f); lrt.offsetMax = new Vector2(-16f, 0f);
             label.fontStyle = FontStyle.Bold; label.raycastTarget = false;
+            UITheme.Button(go.GetComponent<Image>(), color);
             return go.GetComponent<Button>();
         }
 
@@ -266,6 +269,7 @@ namespace STG.CurveDash
             t.font = _font; t.fontSize = size; t.color = Color.white; t.supportRichText = true;
             t.alignment = anchor; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.text = text;
+            UITheme.Label(t);
             return t;
         }
     }
