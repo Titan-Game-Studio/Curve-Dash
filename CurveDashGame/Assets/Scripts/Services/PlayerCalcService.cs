@@ -329,6 +329,9 @@ namespace STG.CurveDash
         /// <summary>Drops cached skill outputs (e.g. after a gem levels up).</summary>
         public void InvalidateSkills() => _skillCache.Clear();
 
+        /// <summary>Structured definition (tags, cooldown, radius) of a legacy skill gem. Cached.</summary>
+        public SkillDefinition DefinitionFor(PoEAbility ability) => SkillDefinitionFor(ability);
+
         SkillDefinition SkillDefinitionFor(PoEAbility ability)
         {
             if (!_skillDefs.TryGetValue(ability, out var def))
