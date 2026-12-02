@@ -8,6 +8,9 @@ namespace STG.CurveDash
 {
     public class CombatSystem : ITickable
     {
+        /// <summary>Player attack range resolved on the last combat tick (AutoMoveSystem stops inside it).</summary>
+        public static float LastAttackRange = 2f;
+
         private readonly EcsWorld world;
         
         private readonly EcsFilter playerFilter;
@@ -139,6 +142,8 @@ namespace STG.CurveDash
                     float dex = _playerStatService.GetPlayerStat().Dexterity;
                     attackSpeed *= 1f + dex * AttackSpeedPercentPerDexterity / 100f;
                 }
+
+                LastAttackRange = attackRange;
 
                 // Stat engine: the primary skill's cached use rate replaces weapon speed + dexterity scaling.
                 var engineSkill = EngineSkill(ref combat, bridgedView);

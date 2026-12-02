@@ -21,5 +21,13 @@ namespace STG.CurveDash
         public LayerMask PickupMask; 
         public LayerMask ObstacleMask; 
         public LayerMask EnemyMask; 
+
+        [Header("Arena (Idle ARPG)")]
+        [Tooltip("Open-ground arena: the character auto-moves to enemies and waves replace the block runner. Off = legacy runner.")]
+        public bool ArenaMode = true;
+        [Tooltip("World Y of the arena ground plane (the terrain plane sits here in arena mode).")]
+        public float ArenaGroundY = 0f;
+        [Tooltip("How far (units) the character looks for a target when idle.")]
+        public float AutoMoveSearchRadius = 30f;
     }
 }

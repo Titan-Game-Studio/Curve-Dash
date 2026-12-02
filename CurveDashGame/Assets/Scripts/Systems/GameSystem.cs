@@ -366,7 +366,9 @@ namespace STG.CurveDash
 
             playerStatService.GameStart(gameSettings.Level);
 
-            blockSystem.CreateStartBlocks(GetPartsCountInBlock());
+            // Arena mode has no road: open ground (TerrainSystem) and waves (WaveSystem) instead.
+            if (!gameSettings.ArenaMode)
+                blockSystem.CreateStartBlocks(GetPartsCountInBlock());
             spawner.SpawnPlayer(new Vector3(0, BallSpawnHeight, 0), GetBallSpeedForCurrentLevel());
 
             // Flush freshly-spawned transforms into the physics engine so SphereCast-based
