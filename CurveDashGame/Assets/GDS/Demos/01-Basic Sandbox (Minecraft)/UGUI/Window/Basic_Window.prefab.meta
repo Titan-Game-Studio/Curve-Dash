@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: f261eac9e42cce64a850607e4abc2f71
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/01-Basic Sandbox (Minecraft)/UGUI/Window/Basic_Window.prefab
+  uploadId: 1014152

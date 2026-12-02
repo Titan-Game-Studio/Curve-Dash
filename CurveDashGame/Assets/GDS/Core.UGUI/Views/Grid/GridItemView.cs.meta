@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 01f2ca7e331cbcb4c91e30b3ea13d044
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/Grid/GridItemView.cs
+  uploadId: 1014152

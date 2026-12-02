@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: d53f417326807fa4599bd6b911735060
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/02-Arpg (Diablo)/Inventory/Arpg_ShieldBase.cs
+  uploadId: 1014152

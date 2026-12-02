@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 7a8e0015453bd9b469a94f5257df1bdf
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/Prefabs/SpawnPoint.prefab
+  uploadId: 1014152

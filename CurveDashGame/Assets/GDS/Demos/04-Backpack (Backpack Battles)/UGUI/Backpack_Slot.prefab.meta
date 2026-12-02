@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 1b2952a401fb1e84b8dbd6ed4066348a
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/04-Backpack (Backpack Battles)/UGUI/Backpack_Slot.prefab
+  uploadId: 1014152

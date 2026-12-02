@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 0d581a7cdfa707d4ea2cf7cf5bbaf2e3
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/Overlay.prefab
+  uploadId: 1014152

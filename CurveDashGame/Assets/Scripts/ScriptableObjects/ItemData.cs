@@ -40,8 +40,13 @@ namespace STG.CurveDash
                  "Works on every item type (weapon, armor, off-hand, accessory, flask).")]
         public System.Collections.Generic.List<StatModifier> Modifiers = new System.Collections.Generic.List<StatModifier>();
 
-        [Header("Devion Inventory Integration")]
-        public DevionGames.InventorySystem.Item DevionAdapter;
+        [Header("Inventory Grid")]
+        [Tooltip("Cells this item occupies in the grid inventory (W×H). Leave at 0×0 to use the default size for its type.")]
+        public Vector2Int GridSize = Vector2Int.zero;
+
+        [Tooltip("Max stack size in the inventory. 1 = not stackable. 0 = default for its type (currency/gems stack).")]
+        public int MaxStack = 0;
+
 
         /// <summary>
         /// Every character-sheet stat this item grants, as data. The base returns the universal

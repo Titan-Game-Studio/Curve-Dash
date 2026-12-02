@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 425337c4ca1ac354c9ca778233830536
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/02-Intermediate/02-EquipOnCharacter/UGUI/Items/EquipOnChar_Sword.asset
+  uploadId: 1014152

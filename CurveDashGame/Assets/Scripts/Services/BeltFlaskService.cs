@@ -104,6 +104,15 @@ namespace STG.CurveDash
             PublishActiveBuffs();
         }
 
+        /// <summary>Removes every equipment-slot flask (used when the equipment is rebuilt from the inventory).</summary>
+        public void ClearEquipmentFlasks()
+        {
+            if (_equipmentFlaskStates.Count == 0) return;
+            _equipmentFlaskStates.Clear();
+            ActiveBuffsChanged?.Invoke();
+            PublishActiveBuffs();
+        }
+
         public void RemoveEquipmentFlask(FlaskItemData flask)
         {
             if (flask == null) return;

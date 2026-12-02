@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 511154fb9f1c76b4b8d07398f0718801
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/04-Grid/03-CustomGridVisuals/UGUI/CustomGridItem.prefab
+  uploadId: 1014152

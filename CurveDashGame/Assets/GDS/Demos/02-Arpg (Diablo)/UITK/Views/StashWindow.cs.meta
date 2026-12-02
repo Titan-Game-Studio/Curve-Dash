@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 1844c621e102df74499959ff850a0956
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/02-Arpg (Diablo)/UITK/Views/StashWindow.cs
+  uploadId: 1014152

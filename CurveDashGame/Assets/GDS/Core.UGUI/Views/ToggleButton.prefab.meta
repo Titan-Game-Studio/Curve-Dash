@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 621d0fb0364e7c14ebfee1cfdfd75e00
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/ToggleButton.prefab
+  uploadId: 1014152

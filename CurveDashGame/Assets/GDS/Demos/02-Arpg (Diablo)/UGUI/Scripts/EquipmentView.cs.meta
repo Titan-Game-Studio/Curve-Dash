@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 72a6fe8f7f6a4dd4588e1f71be7a885b
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/02-Arpg (Diablo)/UGUI/Scripts/EquipmentView.cs
+  uploadId: 1014152

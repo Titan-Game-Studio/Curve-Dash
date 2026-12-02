@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 5ff89b9c8a7e0db4ca6b309f83d514e6
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/03-Survival Shooter (DayZ)/UGUI/ContainerItemView.cs
+  uploadId: 1014152

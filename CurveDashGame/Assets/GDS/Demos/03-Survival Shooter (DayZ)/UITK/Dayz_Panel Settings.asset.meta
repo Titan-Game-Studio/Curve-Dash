@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 08fc40bc80a54e64a8f9db4721d4613e
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/03-Survival Shooter (DayZ)/UITK/Dayz_Panel Settings.asset
+  uploadId: 1014152

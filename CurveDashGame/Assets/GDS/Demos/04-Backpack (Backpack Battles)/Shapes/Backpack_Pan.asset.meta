@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: aab4c71edbfb96d49be50ee516db2a4f
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/04-Backpack (Backpack Battles)/Shapes/Backpack_Pan.asset
+  uploadId: 1014152

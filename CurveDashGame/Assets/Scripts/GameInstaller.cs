@@ -2,8 +2,7 @@ using Zenject;
 using Leopotam.EcsLite;
 using STG.CurveDash.Views;
 using TGS.Ads;
-using DevionGames.InventorySystem;
-using DevionGames.UIWidgets;
+using STG.CurveDash.Inventory;
 
 namespace STG.CurveDash
 {
@@ -27,13 +26,10 @@ namespace STG.CurveDash
 
             Container.BindInstance(Prefabs);
 
-            // Bind named Devion containers for GemUseHandler (Equipment + Inventory)
-            Container.Bind<ItemContainer>().WithId("Equipment")
-                .FromMethod(ctx => WidgetUtility.Find<ItemContainer>("Equipment"))
-                .WhenInjectedInto<GemUseHandler>();
-            Container.Bind<ItemContainer>().WithId("Inventory")
-                .FromMethod(ctx => WidgetUtility.Find<ItemContainer>("Inventory"))
-                .WhenInjectedInto<GemUseHandler>();
+            // Inventory (GDS grid bag + equipment). Initialized after DataManager so the save is available.
+            Container.BindInterfacesAndSelfTo<PlayerInventoryService>().AsSingle().NonLazy();
+            Container.BindExecutionOrder<PlayerInventoryService>(100);
+            Container.Bind<ItemRollService>().AsSingle();
 
             // systems
             Container.BindInterfacesAndSelfTo<GemSocketService>().AsSingle();
@@ -47,6 +43,9 @@ namespace STG.CurveDash
             Container.Bind<AssetManager>().AsSingle();
             Container.BindInterfacesAndSelfTo<DataManager>().AsSingle().NonLazy();
             Container.BindInterfacesAndSelfTo<CloudSaveManager>().AsSingle().NonLazy();
+            // Syncs the HUD player name + avatar from the linked Google (Play Games) account.
+            Container.Bind<PlayerProfileBinder>().FromNewComponentOnNewGameObject()
+                .WithGameObjectName("[PlayerProfileBinder]").AsSingle().NonLazy();
             Container.Bind<ShopService>().AsSingle();
             Container.Bind<AreaLevelService>().AsSingle();
             Container.Bind<GameStateService>().AsSingle();
@@ -64,6 +63,8 @@ namespace STG.CurveDash
             Container.BindInterfacesAndSelfTo<ItemPickupSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<TGS.Core.IAP.UnityIapService>().AsSingle();
             Container.BindInterfacesAndSelfTo<LevelPlayAdService>().AsSingle();
+            // Social (Google Play Games) — source of the synced player name + avatar (ISocialService).
+            Container.BindInterfacesAndSelfTo<TGS.Core.Social.GpgsService>().AsSingle().NonLazy();
             Container.Bind<AudioPlayer>().AsSingle();
             Container.Bind<PlayerStatService>().AsSingle();
             Container.BindInterfacesAndSelfTo<GameSystem>().AsSingle();

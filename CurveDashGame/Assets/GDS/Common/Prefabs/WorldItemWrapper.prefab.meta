@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 4d72e74be1e11ed4e8db3a773698ff5c
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/Prefabs/WorldItemWrapper.prefab
+  uploadId: 1014152

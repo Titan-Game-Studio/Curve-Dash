@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Leopotam.EcsLite;
 using Zenject;
 using UnityEngine;
+using STG.CurveDash.Inventory;
 
 namespace STG.CurveDash
 {
@@ -9,6 +10,7 @@ namespace STG.CurveDash
     {
         private readonly ObjectSpawner spawner;
         private readonly GameAssetCatalog assetCatalog;
+        private readonly PlayerInventoryService inventory;
         private readonly EcsFilter hitItemFilter;
         private readonly EcsPool<ItemPickupComponent> itemPickupPool;
         private readonly EcsPool<ViewLinkComponent> viewLinkPool;
@@ -21,9 +23,10 @@ namespace STG.CurveDash
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() => _cachedAbilities = null;
 
-        public ItemPickupSystem(EcsWorld world, ObjectSpawner spawner, GameAssetCatalog assetCatalog)
+        public ItemPickupSystem(EcsWorld world, ObjectSpawner spawner, GameAssetCatalog assetCatalog, PlayerInventoryService inventory)
         {
             this.spawner = spawner;
+            this.inventory = inventory;
             this.assetCatalog = assetCatalog;
             hitItemFilter = world.Filter<ItemPickupComponent>().Inc<PlayerHitItemEvent>().End();
             playerFilter = world.Filter<PlayerComponent>().Inc<PlayerCombatComponent>().End();
@@ -47,70 +50,20 @@ namespace STG.CurveDash
                         if (itemView != null && itemView.ItemToGive != null)
                         {
                             Debug.Log($"[ItemPickupSystem] Detected Item to give: {itemView.ItemToGive.ItemName} ({itemView.ItemToGive.GetType().Name})");
-                                // INTEGRATE DEVION GAMES INVENTORY SYSTEM SAFELY:
-                                try
+                                var item = ItemBaseRegistry.CreateItem(itemView.ItemToGive);
+                                if (item != null && itemView.RolledAffixes != null && itemView.RolledAffixes.Count > 0)
                                 {
-                                    Debug.Log($"[ItemPickupSystem] Checking Devion Adapter for: {itemView.ItemToGive.ItemName}");
-                                    DevionGames.InventorySystem.Item devionAdapter = itemView.ItemToGive.DevionAdapter;
-                                    
-                                    if (devionAdapter == null && DevionGames.InventorySystem.InventoryManager.Database != null)
-                                    {
-                                        string targetName = itemView.ItemToGive.name + "_Adapter";
-                                        foreach (var dbItem in DevionGames.InventorySystem.InventoryManager.Database.items)
-                                        {
-                                            if (dbItem != null && dbItem.name == targetName)
-                                            {
-                                                devionAdapter = dbItem;
-                                                itemView.ItemToGive.DevionAdapter = dbItem; // Cache it!
-                                                break;
-                                            }
-                                        }
-                                    }
-
-                                    if (devionAdapter != null)
-                                    {
-                                        Debug.Log($"[ItemPickupSystem] Creating Devion instance for: {devionAdapter.name} (Template Icon: {(devionAdapter.Icon != null ? devionAdapter.Icon.name : "NULL")})");
-                                        var devionInstance = DevionGames.InventorySystem.InventoryManager.CreateInstance(devionAdapter);
-                                        if (devionInstance != null)
-                                        {
-                                            // Force explicit synchronization of properties (including Icon) on the newly cloned instance
-                                            if (devionInstance is CurveDashEquipmentAdapter equipAdapter)
-                                            {
-                                                // If this was a monster-dropped weapon, carry the rolled affixes onto
-                                                // the inventory instance so they persist (and apply on equip).
-                                                if (itemView.RolledAffixes != null && itemView.RolledAffixes.Count > 0)
-                                                {
-                                                    equipAdapter.RolledAffixes = new List<StatModifier>(itemView.RolledAffixes);
-                                                    equipAdapter.RolledRarity = itemView.RolledRarity;
-                                                    equipAdapter.RolledItemLevel = itemView.RolledItemLevel;
-                                                    equipAdapter.SyncAffixes(itemView.RolledAffixes);
-                                                    Debug.Log($"<color=yellow>[ItemPickupSystem] Looted {equipAdapter.RolledRarity} '{equipAdapter.Name}' iLvl {itemView.RolledItemLevel} with {itemView.RolledAffixes.Count} affix(es).</color>");
-                                                }
-                                                else
-                                                {
-                                                    equipAdapter.SyncData();
-                                                }
-                                                Debug.Log($"[ItemPickupSystem] Forced sync on equipment instance. Name: {equipAdapter.Name}, Icon: {(equipAdapter.Icon != null ? equipAdapter.Icon.name : "NULL")}");
-                                            }
-                                            else if (devionInstance is CurveDashItemAdapter itemAdapter)
-                                            {
-                                                itemAdapter.SyncData();
-                                                Debug.Log($"[ItemPickupSystem] Forced SyncData on item instance. Name: {itemAdapter.Name}, Icon: {(itemAdapter.Icon != null ? itemAdapter.Icon.name : "NULL")}");
-                                            }
-
-                                            Debug.Log($"[ItemPickupSystem] Attempting to AddItem to Container 'Inventory' with Icon: {(devionInstance.Icon != null ? devionInstance.Icon.name : "NULL")}...");
-                                            bool added = DevionGames.InventorySystem.ItemContainer.AddItem("Inventory", devionInstance);
-                                            Debug.Log($"[ItemPickupSystem] AddItem successful? {added}");
-                                        }
-                                    }
-                                    else
-                                    {
-                                        Debug.LogWarning($"[ItemPickupSystem] Devion Adapter not found for: {itemView.ItemToGive.ItemName}");
-                                    }
+                                    // Monster-dropped gear: carry the rolled affixes onto the inventory instance.
+                                    item.RolledAffixes = new List<StatModifier>(itemView.RolledAffixes);
+                                    item.RolledRarity = itemView.RolledRarity;
+                                    item.RolledItemLevel = itemView.RolledItemLevel;
+                                    Debug.Log($"<color=yellow>[ItemPickupSystem] Looted {item.RolledRarity} '{itemView.ItemToGive.ItemName}' iLvl {item.RolledItemLevel} with {item.RolledAffixes.Count} affix(es).</color>");
                                 }
-                                catch (System.Exception ex)
+
+                                if (item == null || !inventory.AddToBag(item))
                                 {
-                                    Debug.LogError($"[ItemPickupSystem] Exception inside Devion Games integration block: {ex.Message}\n{ex.StackTrace}");
+                                    Debug.LogWarning($"[ItemPickupSystem] Bag full — '{itemView.ItemToGive.ItemName}' was lost.");
+                                    continue;
                                 }
 
                                 Debug.Log($"<color=green>[ItemPickup] Player picked up '{itemView.ItemToGive.ItemName}' successfully!</color>");

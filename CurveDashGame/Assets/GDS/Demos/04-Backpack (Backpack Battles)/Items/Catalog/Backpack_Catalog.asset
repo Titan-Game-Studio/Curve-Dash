@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bae9945a261a670429f93e8c84fdecdc, type: 3}
+  m_Name: Backpack_Catalog
+  m_EditorClassIdentifier: 
+  items:
+  - {fileID: 11400000, guid: 3510c84c90008034da5d2de6314c3b99, type: 2}
+  - {fileID: 11400000, guid: b782cdd4569fcc04ba6f40236845a6ce, type: 2}
+  - {fileID: 11400000, guid: d37e05e485a8fb84c860b32cfd463c5e, type: 2}
+  - {fileID: 11400000, guid: 03d8ef15e4e9c884890c4387dcc87ec6, type: 2}
+  - {fileID: 11400000, guid: 5341f70a2dc839f44b1e4574d204a097, type: 2}
+  - {fileID: 11400000, guid: d2061948fc9fae346bbae350725b5e89, type: 2}
+  - {fileID: 11400000, guid: 96467c5e68c0bcb4bbb6d55504a5a634, type: 2}
+  - {fileID: 11400000, guid: c0a07857cc2cc6243bf225a5de8443e8, type: 2}
+  - {fileID: 11400000, guid: e20b083c1fca54b45a94ed82ddc820eb, type: 2}
+  - {fileID: 11400000, guid: 6dbd37106b38c5a4aa595553a8d5f980, type: 2}

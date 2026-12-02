@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: cf63ad2fb0ff0eb49bee623e56ccf3cc
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/SO/Grid/Shapes/CustomShapes/Common_Shape_Banana.asset
+  uploadId: 1014152

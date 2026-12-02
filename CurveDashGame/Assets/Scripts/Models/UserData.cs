@@ -9,6 +9,11 @@ namespace STG.CurveDash
         public int TotalCoins = 0;
         public string CurrentCharacterId = "Knight_Default";
 
+        // Player identity synced from the linked Google (Play Games) account.
+        // PlayerName = display name, AvatarUrl = remote image URL fetched from GPGS.
+        public string PlayerName = "";
+        public string AvatarUrl = "";
+
         // Persistent character progression — carries level/XP across runs and deaths (RPG-style).
         public int CharacterLevel = 1;
         public int CharacterExp = 0;
@@ -31,6 +36,12 @@ namespace STG.CurveDash
         public List<string> OwnedItems = new List<string>();
 
         public long LastUpdated;
+
+        // Bag + equipment (GDS inventory). Replaces the Devion InventoryManager save; old Devion saves are ignored.
+        public STG.CurveDash.Inventory.InventorySaveData Inventory = new STG.CurveDash.Inventory.InventorySaveData();
+
+        // Player-owned stat BaseValues (Free Points, allocated Strength/Dexterity/Intelligence).
+        public System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry> CharacterStats = new System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry>();
 
         // Gem level progression (ability.name → level + XP)
         public System.Collections.Generic.List<GemProgressEntry> GemProgress = new System.Collections.Generic.List<GemProgressEntry>();

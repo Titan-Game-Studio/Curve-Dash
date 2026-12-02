@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 01169f34420b42644904576d009e3aa8
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/03-Advanced/03-BagInABag/UITK/BagInABag_UITK.unity
+  uploadId: 1014152

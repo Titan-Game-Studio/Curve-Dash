@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: d38b9aa15ba9cbf43b4b1836eac85ed4
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/03-Survival Shooter (DayZ)/Items/Dayz_Apple.asset
+  uploadId: 1014152

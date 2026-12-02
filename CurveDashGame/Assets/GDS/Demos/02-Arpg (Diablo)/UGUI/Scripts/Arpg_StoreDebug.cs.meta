@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 100b222a77898e6438f53c890cc518c8
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/02-Arpg (Diablo)/UGUI/Scripts/Arpg_StoreDebug.cs
+  uploadId: 1014152

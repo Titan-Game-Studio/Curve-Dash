@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 253c83cc3adfc154eb06481ee1cf4768
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/01-Basic Sandbox (Minecraft)/UGUI/Window/ChestWindow.prefab
+  uploadId: 1014152

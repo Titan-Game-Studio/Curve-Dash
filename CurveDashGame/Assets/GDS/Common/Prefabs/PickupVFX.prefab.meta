@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 9d2d3d2d4222ee542ae3318c55a86510
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/Prefabs/PickupVFX.prefab
+  uploadId: 1014152

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b06679d131912e74798a5d016ab99af7
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/SO/Grid/GridItems/Common_Hammer3x3.asset
+  uploadId: 1014152

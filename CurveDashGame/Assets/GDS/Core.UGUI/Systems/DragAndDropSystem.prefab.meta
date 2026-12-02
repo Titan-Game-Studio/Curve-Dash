@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: dc034073f593f0448a968294940ea523
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Systems/DragAndDropSystem.prefab
+  uploadId: 1014152

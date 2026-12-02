@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 79d0e59bdeab3e149a2345a79728c466
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/04-Grid/03-SearchChest (ArcRaiders)/Items/Arc_Axe.asset
+  uploadId: 1014152

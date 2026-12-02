@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 212264872d71ca84db488312ec5b3c0d
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/04-Backpack (Backpack Battles)/UGUI/Backpack_GridItem.prefab
+  uploadId: 1014152

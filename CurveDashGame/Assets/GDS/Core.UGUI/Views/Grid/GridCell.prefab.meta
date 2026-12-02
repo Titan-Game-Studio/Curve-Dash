@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 545a9774c914c0542b18dc052e802212
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/Grid/GridCell.prefab
+  uploadId: 1014152

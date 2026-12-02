@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: f77bf935c4aa07548bf35f97539b0df8
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/Tooltip.prefab
+  uploadId: 1014152

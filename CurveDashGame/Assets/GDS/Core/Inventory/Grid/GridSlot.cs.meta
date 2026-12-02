@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 03103c1f7f2940f4c98e57b1fac68ac9
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core/Inventory/Grid/GridSlot.cs
+  uploadId: 1014152

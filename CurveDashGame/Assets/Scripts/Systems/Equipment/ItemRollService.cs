@@ -1,20 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
-using DevionGames.InventorySystem;
-using DevionGames.UIWidgets;
+using STG.CurveDash.Inventory;
 
 namespace STG.CurveDash
 {
     /// <summary>
     /// PoE-style crafting logic for re-rolling a bag item's affixes with currency orbs. Pure logic
-    /// (no UI): it counts/consumes currency from the Devion "Inventory" container, decides which orb
+    /// (no UI): it counts/consumes currency from the player's bag (PlayerInventoryService), decides which orb
     /// applies to an item's current rarity, and rolls the new affix set via <see cref="AffixRoller"/>.
     /// <see cref="ItemRollUI"/> drives this and presents the result.
     ///
     /// Only the four crafting orbs are supported; quality/identify currencies are out of scope.
     /// Rolling is restricted to bag items — equipped gear is never rolled (avoids live stat recalc).
     /// </summary>
-    public static class ItemRollService
+    public class ItemRollService
     {
         public enum RollCurrency { Transmutation, Alteration, Chaos, Exalted }
 
@@ -28,7 +27,14 @@ namespace STG.CurveDash
             public int Remaining;       // currency of that type still owned after the roll
         }
 
-        private const string InventoryName = "Inventory";
+        private readonly PlayerInventoryService _inventory;
+        private readonly AssetManager _assetManager;
+
+        public ItemRollService(PlayerInventoryService inventory, AssetManager assetManager)
+        {
+            _inventory = inventory;
+            _assetManager = assetManager;
+        }
 
         public static CurrencyType ToCurrencyType(RollCurrency c)
         {
@@ -64,11 +70,9 @@ namespace STG.CurveDash
         }
 
         /// <summary>True only for gear that carries affixes — weapons, off-hands, armour and accessories.</summary>
-        public static bool CanRoll(Item item)
+        public static bool CanRoll(CurveDashItem item)
         {
-            if (!(item is CurveDashEquipmentAdapter adapter) || adapter.OriginalEquipmentData == null)
-                return false;
-            switch (adapter.OriginalEquipmentData)
+            switch (item?.Data)
             {
                 case WeaponData _:
                 case OffHandData _:
@@ -82,33 +86,19 @@ namespace STG.CurveDash
             }
         }
 
+        private static bool IsCurrency(ItemData data, CurrencyType type) =>
+            data is CurrencyItemData currency && currency.CurrencyType == type;
+
         /// <summary>How many of a currency the player currently holds (summed stacks in the bag).</summary>
-        public static int CountCurrency(CurrencyType type)
-        {
-            int total = 0;
-            foreach (var container in WidgetUtility.FindAll<ItemContainer>(InventoryName))
-            {
-                if (container == null) continue;
-                foreach (var slot in container.Slots)
-                {
-                    if (slot == null || slot.IsEmpty || slot.ObservedItem == null) continue;
-                    if (slot.ObservedItem is CurveDashItemAdapter cda
-                        && cda.OriginalItemData is CurrencyItemData currency
-                        && currency.CurrencyType == type)
-                    {
-                        total += Mathf.Max(1, slot.ObservedItem.Stack);
-                    }
-                }
-            }
-            return total;
-        }
+        public int CountCurrency(CurrencyType type) => _inventory.CountInBag(d => IsCurrency(d, type));
 
         /// <summary>Whether a given orb may be used on this item right now, with a reason if not.</summary>
-        public static bool IsEligible(CurveDashEquipmentAdapter item, RollCurrency c, out string reason)
+        public bool IsEligible(CurveDashItem item, RollCurrency c, out string reason)
         {
             reason = string.Empty;
             if (item == null) { reason = "No item"; return false; }
-
+            if (!CanRoll(item)) { reason = "Can't be rolled"; return false; }
+            if (_inventory.IsEquipped(item)) { reason = "Unequip first"; return false; }
             if (CountCurrency(ToCurrencyType(c)) <= 0) { reason = "None owned"; return false; }
 
             var rarity = item.EffectiveRarity;
@@ -132,7 +122,7 @@ namespace STG.CurveDash
         }
 
         // PoE Rare cap is 6 affix groups (3 prefixes + 3 suffixes); Exalted needs at least one open.
-        private static bool HasOpenAffixSlot(CurveDashEquipmentAdapter item)
+        private static bool HasOpenAffixSlot(CurveDashItem item)
         {
             if (item.RolledAffixes == null) return true;
             var groups = new HashSet<string>();
@@ -142,27 +132,21 @@ namespace STG.CurveDash
         }
 
         /// <summary>Performs the roll: consumes one orb, rolls the new affixes/rarity, applies and saves.</summary>
-        public static RollResult Roll(CurveDashEquipmentAdapter item, RollCurrency c)
+        public RollResult Roll(CurveDashItem item, RollCurrency c)
         {
             var type = ToCurrencyType(c);
-            if (item == null || item.OriginalEquipmentData == null)
-                return Fail("Invalid item", type);
+            if (item?.Data == null) return Fail("Invalid item", type);
+            if (!IsEligible(item, c, out string reason)) return Fail(reason, type);
 
-            if (!IsEligible(item, c, out string reason))
-                return Fail(reason, type);
-
-            var data = item.OriginalEquipmentData;
+            var data = item.Data;
             int iLvl = Mathf.Max(item.RolledItemLevel, Mathf.Max(data.ItemLevel, 1));
 
-            ItemRarity newRarity = item.EffectiveRarity;
+            ItemRarity newRarity;
             List<StatModifier> newAffixes;
 
             switch (c)
             {
                 case RollCurrency.Transmutation:
-                    newRarity = ItemRarity.Magic;
-                    newAffixes = AffixRoller.RollFor(data, iLvl, ItemRarity.Magic);
-                    break;
                 case RollCurrency.Alteration:
                     newRarity = ItemRarity.Magic;
                     newAffixes = AffixRoller.RollFor(data, iLvl, ItemRarity.Magic);
@@ -173,9 +157,7 @@ namespace STG.CurveDash
                     break;
                 default: // Exalted: keep existing mods, append one more
                     newRarity = ItemRarity.Rare;
-                    newAffixes = item.RolledAffixes != null
-                        ? new List<StatModifier>(item.RolledAffixes)
-                        : new List<StatModifier>();
+                    newAffixes = item.RolledAffixes != null ? new List<StatModifier>(item.RolledAffixes) : new List<StatModifier>();
                     var added = AffixRoller.RollAdditionalAffix(data, iLvl, newAffixes);
                     if (added.Count == 0) return Fail("No mod could be added", type);
                     newAffixes.AddRange(added);
@@ -183,15 +165,13 @@ namespace STG.CurveDash
             }
 
             // Consume exactly one orb before applying the result.
-            var currencyItem = FindCurrencyItem(type);
-            if (currencyItem == null) return Fail("None owned", type);
-            ItemContainer.RemoveItem(InventoryName, currencyItem, 1);
+            var currencyData = _inventory.FindFirstItem(i => IsCurrency(i.Data, type))?.Data;
+            if (currencyData == null || !_inventory.Consume(currencyData, 1)) return Fail("None owned", type);
 
-            // Apply to the item (rebuilds the Devion stat properties used by the tooltip / equip path).
             item.RolledRarity = newRarity;
-            item.SyncAffixes(newAffixes);
-
-            InventoryManager.Save();
+            item.RolledAffixes = newAffixes;
+            if (item.RolledItemLevel <= 0) item.RolledItemLevel = iLvl;
+            _inventory.Bag.NotifyChanged(item); // redraw + autosave
 
             return new RollResult
             {
@@ -204,51 +184,20 @@ namespace STG.CurveDash
             };
         }
 
-        /// <summary>
-        /// Icon for a currency. Prefers a live owned stack; when the player owns none, falls back to the
-        /// item definition in the Devion database so a greyed/zero orb still shows its icon.
-        /// </summary>
-        public static Sprite GetCurrencyIcon(CurrencyType type)
+        /// <summary>Icon for a currency: from an owned stack, else from the item catalog so a zero-count orb still shows.</summary>
+        public Sprite GetCurrencyIcon(CurrencyType type)
         {
-            var item = FindCurrencyItem(type);
-            if (item != null && item.Icon != null) return item.Icon;
+            var owned = _inventory.FindFirstItem(i => IsCurrency(i.Data, type));
+            if (owned?.Data?.Icon != null) return owned.Data.Icon;
 
-            ItemDatabase db = null;
-            try { db = InventoryManager.Database; } catch { db = null; }
-            if (db != null)
-            {
-                foreach (var def in db.allItems)
-                {
-                    if (def is CurveDashItemAdapter cda
-                        && cda.OriginalItemData is CurrencyItemData currency
-                        && currency.CurrencyType == type)
-                        return def.Icon != null ? def.Icon : currency.Icon;
-                }
-            }
+            var catalog = _assetManager?.MasterItemCatalog;
+            if (catalog?.Items != null)
+                foreach (var def in catalog.Items)
+                    if (IsCurrency(def, type)) return def.Icon;
             return null;
         }
 
-        // First live currency item instance of the given type in the bag (for consumption).
-        private static Item FindCurrencyItem(CurrencyType type)
-        {
-            foreach (var container in WidgetUtility.FindAll<ItemContainer>(InventoryName))
-            {
-                if (container == null) continue;
-                foreach (var slot in container.Slots)
-                {
-                    if (slot == null || slot.IsEmpty || slot.ObservedItem == null) continue;
-                    if (slot.ObservedItem is CurveDashItemAdapter cda
-                        && cda.OriginalItemData is CurrencyItemData currency
-                        && currency.CurrencyType == type)
-                    {
-                        return slot.ObservedItem;
-                    }
-                }
-            }
-            return null;
-        }
-
-        private static RollResult Fail(string message, CurrencyType type) => new RollResult
+        private RollResult Fail(string message, CurrencyType type) => new RollResult
         {
             Success = false,
             Message = message,

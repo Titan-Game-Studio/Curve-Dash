@@ -13,27 +13,27 @@ MonoBehaviour:
   m_Name: ObsstacclesCatalog
   m_EditorClassIdentifier: Assembly-CSharp::STG.CurveDash.GameObjectReferenceCatalog
   References:
-  - m_AssetGUID: 523ffe33a07777e498de413cdbebd9a4
+  - m_AssetGUID: 36b7ef650d5ab78498bd12d283e23228
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
-  - m_AssetGUID: 138a6da76b36b3149af1f26666eb5db5
+  - m_AssetGUID: 153ef967629ffc648984da2ca0c6d71e
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
-  - m_AssetGUID: e6af51559276d784d84dcc52cbee68ba
+  - m_AssetGUID: 7912cc7050991834988f7429035ff45d
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
-  - m_AssetGUID: bcb56616be1867d4089d33f8e37a7d25
+  - m_AssetGUID: 98884d2b9d611a34983213a119088ad1
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
-  - m_AssetGUID: 4852f5c1d9e7a8346835139b48e9ff0d
+  - m_AssetGUID: fd605f28276ab054a825755cbd60a71b
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 

@@ -22,7 +22,7 @@ namespace STG.CurveDash
         public const int LevelsToDoubleExp = 10;      // EXP requirement DOUBLES every this many levels.
 
         // Each character level auto-grants this many points to Strength, Dexterity AND Intelligence.
-        // Applied as a Devion stat MODIFIER (not BaseValue) so it never wipes manually-allocated points.
+        // Applied as a sheet stat MODIFIER (not BaseValue) so it never wipes manually-allocated points.
         public const float AttributeGrowthPerLevel = 3f;
 
         /// <summary>
@@ -72,7 +72,7 @@ namespace STG.CurveDash
         {
             var playerStat = playerStatFilter.GetRawEntities()[0];
             ref var playerStatComponent = ref playerStatPool.Get(playerStat);
-            SyncWithDevionGames(ref playerStatComponent, false);
+            SyncWithCharacterSheet(ref playerStatComponent, false);
             return ref playerStatComponent;
         }
 
@@ -110,9 +110,9 @@ namespace STG.CurveDash
                 AddMana(10f);
                 // 1 Free Point per level, +1 bonus on every 10th level.
                 GrantFreePoints(1 + (playerStatComponent.Level % 10 == 0 ? 1 : 0));
-                // Mirror the authoritative level onto the Devion "Level" stat so the character sheet
+                // Mirror the authoritative level onto the sheet "Level" stat so the character sheet
                 // shows the real level (its built-in Exp→Level system is not used here).
-                PushLevelToDevion(playerStatComponent.Level);
+                PushLevelToSheet(playerStatComponent.Level);
             }
 
             // Refresh the per-level attribute growth modifier to match the new level.
@@ -127,27 +127,27 @@ namespace STG.CurveDash
             {
                 dataManager.UserData.CharacterLevel = playerStatComponent.Level;
                 dataManager.UserData.CharacterExp = playerStatComponent.Exp;
-                if (leveled) dataManager.SaveData();
+                if (leveled) { SaveCharacterStats(false); dataManager.SaveData(); }
             }
 
             // Push AFTER any level-up so the bar shows progress into the NEW level (resets on ding).
             if (cachedExpStat != null) cachedExpStat.BaseValue = ExpIntoCurrentLevel(playerStatComponent);
         }
 
-        private void PushLevelToDevion(int level)
+        private void PushLevelToSheet(int level)
         {
             try
             {
                 if (cachedLevelStat == null)
                 {
-                    var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+                    var handler = Stats.StatsManager.Player;
                     cachedLevelStat = handler?.GetStat("Level");
                 }
                 if (cachedLevelStat != null) cachedLevelStat.BaseValue = level;
             }
             catch (System.Exception ex)
             {
-                UnityEngine.Debug.LogWarning($"[PlayerStatService] PushLevelToDevion failed: {ex.Message}");
+                UnityEngine.Debug.LogWarning($"[PlayerStatService] PushLevelToSheet failed: {ex.Message}");
             }
         }
 
@@ -159,7 +159,7 @@ namespace STG.CurveDash
         {
             try
             {
-                var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+                var handler = Stats.StatsManager.Player;
                 if (handler == null) return;
 
                 float growth = Mathf.Max(0, level - 1) * AttributeGrowthPerLevel;
@@ -174,13 +174,13 @@ namespace STG.CurveDash
             }
         }
 
-        private void ApplyGrowthModifier(DevionGames.StatSystem.Stat stat, float growth)
+        private void ApplyGrowthModifier(Stats.Stat stat, float growth)
         {
             if (stat == null) return;
             stat.RemoveModifiersFromSource(_attributeGrowthSource);
             if (growth > 0f)
-                stat.AddModifier(new DevionGames.StatSystem.StatModifier(
-                    growth, DevionGames.StatSystem.StatModType.Flat, _attributeGrowthSource));
+                stat.AddModifier(new Stats.StatMod(
+                    growth, Stats.StatModType.Flat, _attributeGrowthSource));
         }
 
         private void GrantFreePoints(int amount)
@@ -190,7 +190,7 @@ namespace STG.CurveDash
                 if (amount <= 0) return;
                 if (cachedFreePointsStat == null)
                 {
-                    var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+                    var handler = Stats.StatsManager.Player;
                     cachedFreePointsStat = handler?.GetStat("Free Points");
                 }
                 cachedFreePointsStat?.Add(amount);
@@ -213,18 +213,18 @@ namespace STG.CurveDash
         {
             var playerStat = playerStatFilter.GetRawEntities()[0];
             ref var playerStatComponent = ref playerStatPool.Get(playerStat);
-            SyncWithDevionGames(ref playerStatComponent, false);
+            SyncWithCharacterSheet(ref playerStatComponent, false);
             playerStatComponent.CurrentLife = Mathf.Min(playerStatComponent.MaxLife, playerStatComponent.CurrentLife + amount);
-            SyncWithDevionGames(ref playerStatComponent, true);
+            SyncWithCharacterSheet(ref playerStatComponent, true);
         }
 
         public void AddMana(float amount)
         {
             var playerStat = playerStatFilter.GetRawEntities()[0];
             ref var playerStatComponent = ref playerStatPool.Get(playerStat);
-            SyncWithDevionGames(ref playerStatComponent, false);
+            SyncWithCharacterSheet(ref playerStatComponent, false);
             playerStatComponent.CurrentMana = Mathf.Min(playerStatComponent.MaxMana, playerStatComponent.CurrentMana + amount);
-            SyncWithDevionGames(ref playerStatComponent, true);
+            SyncWithCharacterSheet(ref playerStatComponent, true);
         }
 
         // Returns true and deducts mana if enough is available; returns false otherwise.
@@ -233,10 +233,10 @@ namespace STG.CurveDash
             if (amount <= 0f) return true;
             var playerStat = playerStatFilter.GetRawEntities()[0];
             ref var comp = ref playerStatPool.Get(playerStat);
-            SyncWithDevionGames(ref comp, false);
+            SyncWithCharacterSheet(ref comp, false);
             if (comp.CurrentMana < amount) return false;
             comp.CurrentMana -= amount;
-            SyncWithDevionGames(ref comp, true);
+            SyncWithCharacterSheet(ref comp, true);
             return true;
         }
 
@@ -244,9 +244,9 @@ namespace STG.CurveDash
         {
             var playerStat = playerStatFilter.GetRawEntities()[0];
             ref var playerStatComponent = ref playerStatPool.Get(playerStat);
-            SyncWithDevionGames(ref playerStatComponent, false);
+            SyncWithCharacterSheet(ref playerStatComponent, false);
             playerStatComponent.CurrentEnergyShield = Mathf.Min(playerStatComponent.MaxEnergyShield, playerStatComponent.CurrentEnergyShield + amount);
-            SyncWithDevionGames(ref playerStatComponent, true);
+            SyncWithCharacterSheet(ref playerStatComponent, true);
         }
 
         // PoE-style Energy Shield recharge. Call once per frame. After ShieldRechargeDelay seconds
@@ -263,7 +263,7 @@ namespace STG.CurveDash
             // Nothing to recharge (no shield stat) or already full → just keep counting the delay.
             if (comp.MaxEnergyShield <= 0f) return;
 
-            SyncWithDevionGames(ref comp, false);
+            SyncWithCharacterSheet(ref comp, false);
             if (comp.CurrentEnergyShield >= comp.MaxEnergyShield) return;
 
             // Still inside the post-damage delay window → no recharge yet.
@@ -271,7 +271,7 @@ namespace STG.CurveDash
 
             float recharge = comp.MaxEnergyShield * ShieldRechargeFractionPerSec * deltaTime;
             comp.CurrentEnergyShield = Mathf.Min(comp.MaxEnergyShield, comp.CurrentEnergyShield + recharge);
-            SyncWithDevionGames(ref comp, true);
+            SyncWithCharacterSheet(ref comp, true);
         }
 
         // bypassShield: chaos-style damage ignores Energy Shield and hits Life directly (PoE rule).
@@ -286,9 +286,9 @@ namespace STG.CurveDash
                 return false;
             }
 
-            // Sync latest values from Devion Games first (this also pulls the live Armour total — gear +
+            // Sync latest values from the character sheet first (this also pulls the live Armour total — gear +
             // affixes + any active flask Armor modifier — into the component).
-            SyncWithDevionGames(ref playerStatComponent, false);
+            SyncWithCharacterSheet(ref playerStatComponent, false);
 
             float oldLife = playerStatComponent.CurrentLife;
             float oldShield = playerStatComponent.CurrentEnergyShield;
@@ -329,8 +329,8 @@ namespace STG.CurveDash
 
             UnityEngine.Debug.Log($"<color=orange>[PlayerStatService] TakeDamage AFTER damage: shield after={playerStatComponent.CurrentEnergyShield}, currentLife after={playerStatComponent.CurrentLife}</color>");
 
-            // Sync updated values back to Devion Games so the UI and database are perfectly updated
-            SyncWithDevionGames(ref playerStatComponent, true);
+            // Sync updated values back to the sheet Games so the UI and database are perfectly updated
+            SyncWithCharacterSheet(ref playerStatComponent, true);
             return true;
         }
 
@@ -348,23 +348,13 @@ namespace STG.CurveDash
             playerStatComponent.Score = 0;  // per-run score always starts fresh
             playerStatComponent.Gold = 0;
 
-            // Read starting stats from CurveDash_Character_Stats asset; fall back to constants only if DB unavailable
-            float baseLife = 500f, baseMana = 50f, baseShield = 0f;
-            var db = DevionGames.StatSystem.StatsManager.Database;
-            if (db != null)
-            {
-                foreach (var stat in db.items)
-                {
-                    if (stat == null) continue;
-                    switch (stat.Name)
-                    {
-                        case "Heart":  baseLife   = stat.BaseValue; break;
-                        case "Mana":   baseMana   = stat.BaseValue; break;
-                        case "Shield": baseShield = stat.BaseValue; break;
-                    }
-                }
-                UnityEngine.Debug.Log($"<color=cyan>[PlayerStatService] GameStart: read from asset Heart={baseLife}, Mana={baseMana}, Shield={baseShield}</color>");
-            }
+            // Fresh character sheet for this run, restoring the player-owned stat points (Free Points / STR / DEX / INT).
+            var sheet = Stats.StatsManager.CreatePlayerHandler();
+            sheet.Load(dataManager?.UserData?.CharacterStats, Stats.CharacterStatDefinitions.PersistentBaseStats);
+            ClearStatCache();
+            float baseLife = sheet.GetValue(Stats.CharacterStatDefinitions.Life);
+            float baseMana = sheet.GetValue(Stats.CharacterStatDefinitions.Mana);
+            float baseShield = sheet.GetValue(Stats.CharacterStatDefinitions.EnergyShield);
 
             playerStatComponent.MaxLife = baseLife;
             playerStatComponent.CurrentLife = baseLife;
@@ -377,8 +367,8 @@ namespace STG.CurveDash
 
             UnityEngine.Debug.Log($"<color=cyan>[PlayerStatService] GameStart: initialized starting life={playerStatComponent.CurrentLife}</color>");
 
-            // Sync to Devion on game start (this will be ignored because player object hasn't spawned yet)
-            SyncWithDevionGames(ref playerStatComponent, true);
+            // Sync to the sheet on game start (this will be ignored because player object hasn't spawned yet)
+            SyncWithCharacterSheet(ref playerStatComponent, true);
         }
 
         public void GameEnd()
@@ -397,34 +387,50 @@ namespace STG.CurveDash
             {
                 dataManager.UserData.CharacterLevel = playerStatComponent.Level;
                 dataManager.UserData.CharacterExp = playerStatComponent.Exp;
+                SaveCharacterStats(false);
                 dataManager.SaveData();
             }
         }
 
-        private DevionGames.StatSystem.StatsHandler cachedHandler;
+        /// <summary>Persists the player-owned stat points (Free Points and allocated attributes) into UserData.</summary>
+        public void SaveCharacterStats(bool flush = true)
+        {
+            var sheet = Stats.StatsManager.Player;
+            if (sheet == null || dataManager?.UserData == null) return;
+            var entries = new List<Stats.StatSaveEntry>();
+            foreach (var name in Stats.CharacterStatDefinitions.PersistentBaseStats)
+            {
+                var stat = sheet.GetStat(name);
+                if (stat != null) entries.Add(new Stats.StatSaveEntry { Name = name, BaseValue = stat.BaseValue });
+            }
+            dataManager.UserData.CharacterStats = entries;
+            if (flush) dataManager.SaveData();
+        }
+
+        private Stats.StatsHandler cachedHandler;
         // Attributes (have CurrentValue)
-        private DevionGames.StatSystem.Attribute cachedHeartStat;
-        private DevionGames.StatSystem.Attribute cachedManaStat;
-        private DevionGames.StatSystem.Attribute cachedShieldStat;
+        private Stats.Attribute cachedHeartStat;
+        private Stats.Attribute cachedManaStat;
+        private Stats.Attribute cachedShieldStat;
         // Plain stats (value only)
-        private DevionGames.StatSystem.Stat cachedExpStat;
-        private DevionGames.StatSystem.Stat cachedFreePointsStat;
-        private DevionGames.StatSystem.Stat cachedLevelStat;
-        private DevionGames.StatSystem.Stat cachedStrStat;
-        private DevionGames.StatSystem.Stat cachedDexStat;
-        private DevionGames.StatSystem.Stat cachedIntStat;
-        private DevionGames.StatSystem.Stat cachedArmourStat;
-        private DevionGames.StatSystem.Stat cachedEvasionStat;
-        private DevionGames.StatSystem.Stat cachedAccuracyStat;
-        private DevionGames.StatSystem.Stat cachedFireResStat;
-        private DevionGames.StatSystem.Stat cachedColdResStat;
-        private DevionGames.StatSystem.Stat cachedLightResStat;
-        private DevionGames.StatSystem.Stat cachedChaosResStat;
-        private DevionGames.StatSystem.Stat cachedCritChanceStat;
-        private DevionGames.StatSystem.Stat cachedCritMultStat;
-        private DevionGames.StatSystem.Stat cachedLifeRegenStat;
-        private DevionGames.StatSystem.Stat cachedMoveSpeedStat;
-        private DevionGames.StatSystem.Stat cachedBlockStat;
+        private Stats.Stat cachedExpStat;
+        private Stats.Stat cachedFreePointsStat;
+        private Stats.Stat cachedLevelStat;
+        private Stats.Stat cachedStrStat;
+        private Stats.Stat cachedDexStat;
+        private Stats.Stat cachedIntStat;
+        private Stats.Stat cachedArmourStat;
+        private Stats.Stat cachedEvasionStat;
+        private Stats.Stat cachedAccuracyStat;
+        private Stats.Stat cachedFireResStat;
+        private Stats.Stat cachedColdResStat;
+        private Stats.Stat cachedLightResStat;
+        private Stats.Stat cachedChaosResStat;
+        private Stats.Stat cachedCritChanceStat;
+        private Stats.Stat cachedCritMultStat;
+        private Stats.Stat cachedLifeRegenStat;
+        private Stats.Stat cachedMoveSpeedStat;
+        private Stats.Stat cachedBlockStat;
 
         private void ClearStatCache()
         {
@@ -438,19 +444,19 @@ namespace STG.CurveDash
             cachedLifeRegenStat = null; cachedMoveSpeedStat = null; cachedBlockStat = null;
         }
 
-        private void SyncWithDevionGames(ref PlayerStatComponent comp, bool pushToDevion = false)
+        private void SyncWithCharacterSheet(ref PlayerStatComponent comp, bool pushToSheet = false)
         {
             try
             {
-                var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+                var handler = Stats.StatsManager.Player;
                 if (handler == null) { ClearStatCache(); return; }
 
                 if (cachedHandler != handler)
                 {
                     cachedHandler = handler;
-                    cachedHeartStat      = handler.GetStat("Heart")          as DevionGames.StatSystem.Attribute;
-                    cachedManaStat       = handler.GetStat("Mana")           as DevionGames.StatSystem.Attribute;
-                    cachedShieldStat     = handler.GetStat("Shield")         as DevionGames.StatSystem.Attribute;
+                    cachedHeartStat      = handler.GetStat("Heart")          as Stats.Attribute;
+                    cachedManaStat       = handler.GetStat("Mana")           as Stats.Attribute;
+                    cachedShieldStat     = handler.GetStat("Shield")         as Stats.Attribute;
                     cachedExpStat        = handler.GetStat("Exp");
                     cachedFreePointsStat = handler.GetStat("Free Points");
                     cachedStrStat        = handler.GetStat("Strength");
@@ -476,12 +482,12 @@ namespace STG.CurveDash
                 {
                     UnityEngine.Debug.Log("<color=green>[PlayerStatService] FIRST TIME Sync: Reading from CurveDash_Character_Stats...</color>");
 
-                    // Push the restored Level to Devion FIRST: Heart/Mana max values are formula-driven
+                    // Push the restored Level to the sheet FIRST: Heart/Mana max values are formula-driven
                     // (Heart = base + Level*10 + Str/2), so the level must be live before we read them.
                     // Otherwise max is computed at level 1, CurrentValue is pinned to that low max, and a
                     // later pull raises MaxLife while CurrentLife stays low — the HP bar opens non-full on
                     // restart/revive. Reading after the push guarantees CurrentLife == MaxLife (full HP).
-                    PushLevelToDevion(comp.Level);
+                    PushLevelToSheet(comp.Level);
 
                     // Apply per-level attribute growth now that the player has spawned and the level is live.
                     // (Recomputed from the restored level, so it's correct across runs/deaths.)
@@ -496,7 +502,7 @@ namespace STG.CurveDash
                     }
                     else
                     {
-                        string all = string.Join(", ", handler.m_Stats.Select(x => x != null ? $"'{x.Name}'" : "null"));
+                        string all = string.Join(", ", handler.Stats.Select(x => x != null ? $"'{x.Name}'" : "null"));
                         UnityEngine.Debug.LogWarning($"[PlayerStatService] Heart not found! Stats: {all}");
                     }
 
@@ -519,7 +525,7 @@ namespace STG.CurveDash
                     hasPushedInitialStats = true;
                     handler.onUpdate?.Invoke();
                 }
-                else if (pushToDevion)
+                else if (pushToSheet)
                 {
                     if (cachedHeartStat  != null) cachedHeartStat.CurrentValue  = comp.CurrentLife;
                     if (cachedManaStat   != null) cachedManaStat.CurrentValue   = comp.CurrentMana;
@@ -536,7 +542,7 @@ namespace STG.CurveDash
             }
             catch (System.Exception ex)
             {
-                UnityEngine.Debug.LogWarning($"[PlayerStatService] Failed to sync with Devion Games Stat System: {ex.Message}");
+                UnityEngine.Debug.LogWarning($"[PlayerStatService] Failed to sync with character sheet: {ex.Message}");
             }
         }
 
