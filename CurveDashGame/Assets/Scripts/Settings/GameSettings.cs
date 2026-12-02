@@ -29,5 +29,7 @@ namespace STG.CurveDash
         public float ArenaGroundY = 0f;
         [Tooltip("How far (units) the character looks for a target when idle.")]
         public float AutoMoveSearchRadius = 30f;
+        [Tooltip("Waves of the arena. Empty = the built-in 10-wave Act 1 (mini boss on 5, boss on 10).")]
+        public ActData Act;
     }
 }

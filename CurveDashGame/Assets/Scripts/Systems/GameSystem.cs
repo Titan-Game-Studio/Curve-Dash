@@ -52,6 +52,7 @@ namespace STG.CurveDash
 
         [Inject] private IAdService adService;
         [Inject] private AssetManager assetManager;
+        [InjectOptional] private WaveSystem waveSystem;
 
         private const float BallSpawnHeight = 0.65f;
         private bool isAudioLoaded;
@@ -369,6 +370,7 @@ namespace STG.CurveDash
             // Arena mode has no road: open ground (TerrainSystem) and waves (WaveSystem) instead.
             if (!gameSettings.ArenaMode)
                 blockSystem.CreateStartBlocks(GetPartsCountInBlock());
+            waveSystem?.ResetAct();
             spawner.SpawnPlayer(new Vector3(0, BallSpawnHeight, 0), GetBallSpeedForCurrentLevel());
 
             // Flush freshly-spawned transforms into the physics engine so SphereCast-based

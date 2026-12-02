@@ -56,6 +56,7 @@ namespace STG.CurveDash
             Container.Bind<GameplayStrategiesProvider>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerMovementSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<AutoMoveSystem>().AsSingle(); // arena mode movement
+            Container.BindInterfacesAndSelfTo<WaveSystem>().AsSingle();     // arena mode waves
             Container.BindInterfacesAndSelfTo<BlockSystem>().AsSingle();
             Container.BindInterfacesTo<FallingSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatSystem>().AsSingle();

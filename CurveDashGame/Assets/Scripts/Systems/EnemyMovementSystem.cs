@@ -11,11 +11,13 @@ namespace STG.CurveDash
         private readonly EcsPool<EnemyComponent> _enemyPool;
         private readonly EcsPool<ViewLinkComponent> _viewLinkPool;
         private readonly GameStateService _gameState;
+        private readonly GameSettings _settings;
 
-        public EnemyMovementSystem(EcsWorld world, GameStateService gameState)
+        public EnemyMovementSystem(EcsWorld world, GameStateService gameState, [InjectOptional] GameSettings settings = null)
         {
             _world = world;
             _gameState = gameState;
+            _settings = settings;
             _enemyFilter = world.Filter<EnemyComponent>().Inc<ViewLinkComponent>().Exc<EnemyDeadEvent>().End();
             _enemyPool = world.GetPool<EnemyComponent>();
             _viewLinkPool = world.GetPool<ViewLinkComponent>();
@@ -41,12 +43,35 @@ namespace STG.CurveDash
                 }
             }
 
+            bool arena = _settings != null && _settings.ArenaMode;
+
             foreach (var entity in _enemyFilter)
             {
                 ref var enemy = ref _enemyPool.Get(entity);
                 ref var viewLink = ref _viewLinkPool.Get(entity);
 
-                if (viewLink.Transform != null && foundPlayer && !enemy.IsChargingAttack)
+                // Arena mode: the player stands still while fighting, so contact can't come from the player walking
+                // into monsters. A monster within its own attack range stops and starts its charge itself.
+                float reach = enemy.Data != null && enemy.Data.AttackRange > 0f ? enemy.Data.AttackRange : 1.5f;
+                bool inReach = false;
+                if (arena && foundPlayer && viewLink.Transform != null)
+                {
+                    Vector3 flat = playerPos - viewLink.Transform.position;
+                    flat.y = 0f;
+                    inReach = flat.sqrMagnitude <= reach * reach;
+                    if (inReach)
+                    {
+                        if (flat.sqrMagnitude > 0.0001f)
+                            viewLink.Transform.rotation = Quaternion.LookRotation(flat, Vector3.up);
+                        if (!enemy.IsChargingAttack && enemy.AttackCooldown <= 0f)
+                        {
+                            enemy.IsChargingAttack = true;
+                            enemy.AttackTimer = 0.5f;
+                        }
+                    }
+                }
+
+                if (viewLink.Transform != null && foundPlayer && !enemy.IsChargingAttack && !inReach)
                 {
                     Vector3 diff = playerPos - viewLink.Transform.position;
 
@@ -98,11 +123,10 @@ namespace STG.CurveDash
                     if (foundPlayer && viewLink.Transform != null)
                     {
                         float distance = Vector3.Distance(playerPos, viewLink.Transform.position);
-                        if (distance > 1.8f) // Dashing/escaping distance threshold
+                        if (distance > Mathf.Max(1.8f, reach + 0.3f)) // Dashing/escaping distance threshold
                         {
                             enemy.IsChargingAttack = false;
                             enemy.AttackCooldown = 0.5f; // Small cooldown before another attack attempt can start
-                            UnityEngine.Debug.Log($"<color=cyan>[EnemyAttack] Player ESCAPED the attack range of Enemy {entity}! Attack canceled.</color>");
                             continue;
                         }
                     }
@@ -122,7 +146,6 @@ namespace STG.CurveDash
                                 hitPool.Add(playerEntity);
                             }
                         }
-                        UnityEngine.Debug.Log($"<color=red>[EnemyAttack] Enemy {entity} CHARGE COMPLETED! Player was still in range. Dealt damage.</color>");
                     }
                 }
             }
