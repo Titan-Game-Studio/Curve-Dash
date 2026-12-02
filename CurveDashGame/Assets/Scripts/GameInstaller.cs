@@ -26,6 +26,10 @@ namespace STG.CurveDash
 
             Container.BindInstance(Prefabs);
 
+            // Crafting currency counters and salvage (currency is never a bag item).
+            Container.Bind<CurrencyWallet>().AsSingle();
+            Container.Bind<SalvageService>().AsSingle();
+
             // Inventory (GDS grid bag + equipment). Initialized after DataManager so the save is available.
             Container.BindInterfacesAndSelfTo<PlayerInventoryService>().AsSingle().NonLazy();
             Container.BindExecutionOrder<PlayerInventoryService>(100);

@@ -181,6 +181,7 @@ namespace STG.CurveDash
             if (_inventory != null)
             {
                 _inventory.EquipmentChanged += OnInventoryEquipmentChanged;
+                _inventory.ItemModified += OnInventoryItemModified;
                 _inventory.Reloaded += RebuildFromEquipment;
             }
             StartCoroutine(InitialEquipmentSync());
@@ -264,6 +265,12 @@ namespace STG.CurveDash
         // The equipped item that owns CurrentWeaponInstance (main-hand weapon).
         private Inventory.CurveDashItem _currentWeaponItem;
         private bool _equipmentSyncPending;
+
+        // A crafted item must rebuild its weapon instance from the new affixes.
+        private void OnInventoryItemModified(Inventory.CurveDashItem item)
+        {
+            if (item != null) _weaponInstanceCache.Remove(item);
+        }
 
         private void OnInventoryEquipmentChanged(EquipmentSlot slot, Inventory.CurveDashItem previous, Inventory.CurveDashItem current)
         {
@@ -493,6 +500,7 @@ namespace STG.CurveDash
             if (_inventory != null)
             {
                 _inventory.EquipmentChanged -= OnInventoryEquipmentChanged;
+                _inventory.ItemModified -= OnInventoryItemModified;
                 _inventory.Reloaded -= RebuildFromEquipment;
             }
             if (_beltFlaskService != null)

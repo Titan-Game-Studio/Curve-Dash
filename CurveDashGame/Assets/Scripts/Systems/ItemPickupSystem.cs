@@ -11,6 +11,7 @@ namespace STG.CurveDash
         private readonly ObjectSpawner spawner;
         private readonly GameAssetCatalog assetCatalog;
         private readonly PlayerInventoryService inventory;
+        private readonly CurrencyWallet wallet;
         private readonly EcsFilter hitItemFilter;
         private readonly EcsPool<ItemPickupComponent> itemPickupPool;
         private readonly EcsPool<ViewLinkComponent> viewLinkPool;
@@ -23,8 +24,10 @@ namespace STG.CurveDash
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() => _cachedAbilities = null;
 
-        public ItemPickupSystem(EcsWorld world, ObjectSpawner spawner, GameAssetCatalog assetCatalog, PlayerInventoryService inventory)
+        public ItemPickupSystem(EcsWorld world, ObjectSpawner spawner, GameAssetCatalog assetCatalog, PlayerInventoryService inventory,
+            [InjectOptional] CurrencyWallet wallet = null)
         {
+            this.wallet = wallet;
             this.spawner = spawner;
             this.inventory = inventory;
             this.assetCatalog = assetCatalog;
@@ -50,6 +53,11 @@ namespace STG.CurveDash
                         if (itemView != null && itemView.ItemToGive != null)
                         {
                             Debug.Log($"[ItemPickupSystem] Detected Item to give: {itemView.ItemToGive.ItemName} ({itemView.ItemToGive.GetType().Name})");
+                            if (itemView.ItemToGive is CurrencyItemData currency && wallet != null)
+                            {
+                                wallet.Add(CurrencyWallet.FromLegacy(currency.CurrencyType));
+                                continue;
+                            }
                                 var item = ItemBaseRegistry.CreateItem(itemView.ItemToGive);
                                 if (item != null && itemView.RolledAffixes != null && itemView.RolledAffixes.Count > 0)
                                 {

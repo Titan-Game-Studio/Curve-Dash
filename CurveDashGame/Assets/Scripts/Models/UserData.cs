@@ -40,6 +40,9 @@ namespace STG.CurveDash
         // Bag + equipment (GDS inventory). Replaces the Devion InventoryManager save; old Devion saves are ignored.
         public STG.CurveDash.Inventory.InventorySaveData Inventory = new STG.CurveDash.Inventory.InventorySaveData();
 
+        // Crafting currency counters (CurrencyWallet). Currency is never a bag item.
+        public List<STG.CurveDash.Inventory.CurrencyEntry> Currency = new List<STG.CurveDash.Inventory.CurrencyEntry>();
+
         // Player-owned stat BaseValues (Free Points, allocated Strength/Dexterity/Intelligence).
         public System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry> CharacterStats = new System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry>();
 
