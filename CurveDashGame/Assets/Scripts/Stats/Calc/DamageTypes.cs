@@ -43,6 +43,9 @@ namespace STG.CurveDash.StatEngine
         public static StatId Resist(int type) => ResistStat[type];
         public static StatId ResistMax(int type) => ResistMaxStat[type];
         public static SkillTag TagOf(int type) => Tag[type];
+        public static StatId Min(DamageType type) => MinStat[(int)type];
+        public static StatId Max(DamageType type) => MaxStat[(int)type];
+        public static SkillTag TagOf(DamageType type) => Tag[(int)type];
         public static StatId? ConversionStat(int from, int to) => Conversion[from, to];
         public static bool HasPenetration(int type) => IsElemental(type);
         public static StatId Penetration(int type) => PenetrationStat[type];

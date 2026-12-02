@@ -65,6 +65,10 @@ namespace STG.CurveDash.StatEngine
         CritChance = 122,
         CritMultiplier = 123,
         Accuracy = 124,
+        /// <summary>Percent of hit damage recovered as Life.</summary>
+        LifeLeech = 125,
+        /// <summary>Push-back force applied on hit (gameplay only, not part of DPS).</summary>
+        Knockback = 126,
 
         // Skill shape
         AreaOfEffect = 140,
@@ -73,6 +77,10 @@ namespace STG.CurveDash.StatEngine
         Duration = 143,
         CooldownRecovery = 144,
         ManaCost = 145,
+        /// <summary>Extra enemies a projectile passes through.</summary>
+        Pierce = 146,
+        /// <summary>Extra enemies a hit bounces to.</summary>
+        Chain = 147,
 
         // Defence
         Armour = 160,
