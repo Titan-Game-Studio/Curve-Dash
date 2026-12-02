@@ -58,6 +58,9 @@ namespace STG.CurveDash.EditorTools
                 Place("Popups_Notifications/HUD_FantasyWarrior_Event_LevelUp01", "LevelUp", crt,
                     new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), 0.7f);
 
+                BuildTitle(root.transform);
+                BuildGameOver(root.transform);
+
                 // The HUD never takes input: let taps through to the game and the inventory button.
                 foreach (var g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
                 ReplaceMissingShaders(root);
@@ -87,6 +90,128 @@ namespace STG.CurveDash.EditorTools
             rt.anchoredPosition = pos;
             rt.localScale = Vector3.one * scale;
             return go;
+        }
+
+        // ------------------------------------------------------------------ title / results screens
+
+        static void BuildTitle(Transform canvas)
+        {
+            var screen = Screen(canvas, "Title");
+            PlaceStretched("FullscreenOverlays/HUD_FantasyWarrior_Background_Dark", "Background", screen);
+
+            var title = Place("Objectives_Story_Location/Screen_FantasyWarrior_ChapterTitle01", "Logo", screen,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 360f), 0.45f);
+            // The prefab expects a full-screen parent (block anchored top-left); centre it and keep it static.
+            var block = (RectTransform)title.transform.Find("ChapterTitle");
+            if (block != null)
+            {
+                block.anchorMin = block.anchorMax = block.pivot = new Vector2(0.5f, 0.5f);
+                block.anchoredPosition = Vector2.zero;
+            }
+            Freeze(title);
+            foreach (var t in title.GetComponentsInChildren<TMP_Text>(true)) t.alignment = TextAlignmentOptions.Center;
+            SetText(title.transform, "Label_ChapterNumber", "Idle Action RPG");
+            SetText(title.transform, "Label_ChapterName", "CURVE DASH");
+            var subtitle = FindText(title.transform, "Label_ChapterNumber");
+
+            Label(screen, "Label_Info", subtitle, new Vector2(0f, 120f), new Vector2(900f, 80f), 44f, "Character level 1");
+            Prompt(screen, "Tap to start", new Vector2(0f, -420f));
+        }
+
+        static void BuildGameOver(Transform canvas)
+        {
+            var screen = Screen(canvas, "GameOver");
+            PlaceStretched("FullscreenOverlays/HUD_FantasyWarrior_Background_Dark", "Background", screen);
+
+            var banner = Place("Timed/HUD_FantasyWarrior_Event_TimeUp01", "Banner", screen,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 360f), 0.55f);
+            Freeze(banner);
+            SetText(banner.transform, "Label_TimeUp", "YOU DIED");
+
+            var template = FindText(banner.transform, "Label_TimeUp");
+            Label(screen, "Label_Summary", template, new Vector2(0f, 20f), new Vector2(900f, 420f), 48f,
+                "Act 1  ·  Wave 1/10\nMonster level 1\nCharacter level 1\nScore 0");
+            Prompt(screen, "Tap to try again", new Vector2(0f, -420f));
+        }
+
+        /// <summary>Turns off a part's intro animator and makes every faded group fully visible.</summary>
+        static void Freeze(GameObject go)
+        {
+            foreach (var a in go.GetComponentsInChildren<Animator>(true)) a.enabled = false;
+            foreach (var g in go.GetComponentsInChildren<CanvasGroup>(true)) g.alpha = 1f;
+        }
+
+        static RectTransform Screen(Transform canvas, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(canvas, false);
+            Stretch(rt);
+            return rt;
+        }
+
+        static void PlaceStretched(string prefab, string name, RectTransform parent)
+        {
+            var go = Place(prefab, name, parent, new Vector2(0.5f, 0.5f), Vector2.zero, 1f);
+            Stretch((RectTransform)go.transform);
+        }
+
+        static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>The context prompt box with its key icon hidden, used as a "tap" hint.</summary>
+        static void Prompt(RectTransform parent, string text, Vector2 pos)
+        {
+            var go = Place("Input_Interactions/HUD_FantasyWarrior_Interact_ContextSensitive01", "Prompt", parent,
+                new Vector2(0.5f, 0.5f), pos, 1.6f);
+            var key = go.transform.Find("Content/Input_Action/Input_KeyButton");
+            if (key != null) key.gameObject.SetActive(false);
+            // The box grows with its text from a left pivot; grow it from the centre instead.
+            var content = (RectTransform)go.transform.Find("Content");
+            if (content != null)
+            {
+                content.anchorMin = new Vector2(0.5f, content.anchorMin.y);
+                content.anchorMax = new Vector2(0.5f, content.anchorMax.y);
+                content.pivot = new Vector2(0.5f, content.pivot.y);
+                content.anchoredPosition = new Vector2(0f, content.anchoredPosition.y);
+            }
+            SetText(go.transform, "Label_Action", text);
+        }
+
+        static void Label(RectTransform parent, string name, TMP_Text template, Vector2 pos, Vector2 size, float fontSize, string text)
+        {
+            if (template == null) return;
+            var go = Object.Instantiate(template.gameObject, parent, false);
+            go.name = name;
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            rt.localScale = Vector3.one;
+            var tmp = go.GetComponent<TMP_Text>();
+            tmp.enableAutoSizing = false;
+            tmp.fontSize = fontSize;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.text = text;
+        }
+
+        static TMP_Text FindText(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<TMP_Text>(true))
+                if (t.name == name) return t;
+            return null;
+        }
+
+        static void SetText(Transform root, string name, string text)
+        {
+            var t = FindText(root, name);
+            if (t != null) t.text = text;
         }
 
         const string MaterialDir = "Assets/Art/UI/Materials/";

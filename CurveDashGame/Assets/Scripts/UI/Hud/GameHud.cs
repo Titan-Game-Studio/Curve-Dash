@@ -77,6 +77,10 @@ namespace STG.CurveDash
         TMP_Text _bannerTitle, _bannerSub;
         float _bannerTimer;
 
+        GameObject _title, _gameOver;
+        TMP_Text _titleInfo, _gameOverSummary;
+        GameState _shownState = (GameState)(-1);
+
         GameObject _levelUp;
         TMP_Text _levelUpLevel;
         float _levelUpTimer;
@@ -152,6 +156,19 @@ namespace STG.CurveDash
             }
 
             _content.SetActive(false);
+
+            _title = transform.Find("Title")?.gameObject;
+            if (_title != null)
+            {
+                _titleInfo = FindDeep<TMP_Text>(_title.transform, "Label_Info");
+                _title.SetActive(false);
+            }
+            _gameOver = transform.Find("GameOver")?.gameObject;
+            if (_gameOver != null)
+            {
+                _gameOverSummary = FindDeep<TMP_Text>(_gameOver.transform, "Label_Summary");
+                _gameOver.SetActive(false);
+            }
         }
 
         void Start()
@@ -172,14 +189,77 @@ namespace STG.CurveDash
         void LateUpdate()
         {
             ResolveServices();
-            bool show = _gameState != null && _gameState.IsPlaying;
-            if (_content.activeSelf != show) _content.SetActive(show);
-            if (!show) return;
+            if (_gameState == null || !_gameState.HasState) return;
+            var state = _gameState.Current;
+            if (state != _shownState) EnterState(state);
+            if (state != GameState.Playing) return;
 
             UpdateVitalsAndXp();
             UpdateSkills();
             UpdateWaves();
             UpdateTimers();
+        }
+
+        // ------------------------------------------------------------------ screens
+
+        /// <summary>
+        /// Title and results screens. Both stay non-interactive: GameSystem starts a run on any tap that is not on
+        /// a button, so the screens only tell the player to tap.
+        /// </summary>
+        void EnterState(GameState state)
+        {
+            _shownState = state;
+            bool playing = state == GameState.Playing;
+            bool title = state == GameState.Title;
+            bool results = state == GameState.GameEnd;
+
+            if (_content.activeSelf != playing) _content.SetActive(playing);
+            if (_title != null && _title.activeSelf != title)
+            {
+                if (title && _titleInfo != null) _titleInfo.text = TitleInfo();
+                _title.SetActive(title);
+            }
+            if (_gameOver != null && _gameOver.activeSelf != results)
+            {
+                if (results && _gameOverSummary != null) _gameOverSummary.text = RunSummary();
+                _gameOver.SetActive(results);
+            }
+        }
+
+        string TitleInfo()
+        {
+            return TryLevel(out int level, out _) ? $"Character level {level}" : "";
+        }
+
+        string RunSummary()
+        {
+            var sb = new System.Text.StringBuilder();
+            if (_waves != null && _waves.Wave > 0)
+            {
+                string act = _waves.Loop > 0 ? $"{_waves.Act.DisplayName} +{_waves.Loop}" : _waves.Act.DisplayName;
+                sb.AppendLine($"{act}  ·  Wave {_waves.Wave}/{_waves.WaveCount}");
+                sb.AppendLine($"Monster level {_waves.MonsterLevel}");
+            }
+            if (TryLevel(out int level, out int score))
+            {
+                sb.AppendLine($"Character level {level}");
+                sb.Append($"Score {score}");
+            }
+            return sb.ToString();
+        }
+
+        bool TryLevel(out int level, out int score)
+        {
+            level = score = 0;
+            if (_stats == null) return false;
+            try
+            {
+                ref var stat = ref _stats.GetPlayerStat();
+                level = stat.Level;
+                score = stat.Score;
+                return true;
+            }
+            catch (System.Exception) { return false; }
         }
 
         void ResolveServices()
