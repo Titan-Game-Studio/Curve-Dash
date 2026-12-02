@@ -21,6 +21,8 @@ namespace STG.CurveDash
         const float SpawnRadiusMax = 15f;
         const float LeashDistance = 26f;
         const float ActClearBreak = 5f;
+        // Monster prefabs were built to stand on road blocks: their root sits half a unit below their feet.
+        const float MonsterRootBelowGround = 0.5f;
 
         readonly EcsWorld world;
         readonly GameSettings settings;
@@ -240,7 +242,7 @@ namespace STG.CurveDash
         {
             float a = Random.value * Mathf.PI * 2f;
             float r = Random.Range(SpawnRadiusMin, SpawnRadiusMax);
-            return new Vector3(center.x + Mathf.Cos(a) * r, settings.ArenaGroundY, center.z + Mathf.Sin(a) * r);
+            return new Vector3(center.x + Mathf.Cos(a) * r, settings.ArenaGroundY - MonsterRootBelowGround, center.z + Mathf.Sin(a) * r);
         }
 
         void CountAndLeash(Vector3 playerPos)

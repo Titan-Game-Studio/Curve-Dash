@@ -25,8 +25,8 @@ namespace STG.CurveDash
         [Header("Arena (Idle ARPG)")]
         [Tooltip("Open-ground arena: the character auto-moves to enemies and waves replace the block runner. Off = legacy runner.")]
         public bool ArenaMode = true;
-        [Tooltip("World Y of the arena ground plane (the terrain plane sits here in arena mode).")]
-        public float ArenaGroundY = 0f;
+        [Tooltip("World Y of the arena walking surface (terrain plane and props). 0.5 = top of the old road blocks, where character feet are.")]
+        public float ArenaGroundY = 0.5f;
         [Tooltip("How far (units) the character looks for a target when idle.")]
         public float AutoMoveSearchRadius = 30f;
         [Tooltip("Waves of the arena. Empty = the built-in 10-wave Act 1 (mini boss on 5, boss on 10).")]
