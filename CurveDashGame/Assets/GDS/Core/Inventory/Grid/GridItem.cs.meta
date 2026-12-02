@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 2cf3894a32ff3f341ae51f4753750e48
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core/Inventory/Grid/GridItem.cs
+  uploadId: 1014152

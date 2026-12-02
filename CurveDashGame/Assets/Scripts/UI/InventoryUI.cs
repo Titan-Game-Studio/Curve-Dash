@@ -8,6 +8,7 @@ namespace STG.CurveDash
     {
         [Inject] private DataManager _dataManager;
         [Inject] private AssetManager _assetManager;
+        [Inject] private Inventory.PlayerInventoryService _inventory;
 
         [Header("Equipment Slots")]
         [SerializeField] private List<InventorySlotUI> _equipmentSlots;
@@ -21,37 +22,7 @@ namespace STG.CurveDash
                 slot.OnSlotClicked += HandleSlotClicked;
             }
 
-            // Subscribe to Devion equipment events to automatically refresh the UI!
-            var equipmentContainer = DevionGames.UIWidgets.WidgetUtility.Find<DevionGames.InventorySystem.ItemContainer>("Equipment");
-            if (equipmentContainer == null)
-            {
-                var allContainers = UnityEngine.Object.FindObjectsByType<DevionGames.InventorySystem.ItemContainer>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None);
-                foreach (var c in allContainers)
-                {
-                    if (c != null && c.Name == "Equipment")
-                    {
-                        equipmentContainer = c;
-                        break;
-                    }
-                }
-            }
-
-            if (equipmentContainer != null)
-            {
-                equipmentContainer.OnAddItem += OnEquipmentChanged;
-                equipmentContainer.OnRemoveItem += OnEquipmentChangedAmount;
-                Debug.Log("<color=lime>[InventoryUI] Subscribed to Devion Equipment container events for auto-refresh!</color>");
-            }
-        }
-
-        private void OnEquipmentChanged(DevionGames.InventorySystem.Item item, DevionGames.InventorySystem.Slot slot)
-        {
-            RefreshUI();
-        }
-
-        private void OnEquipmentChangedAmount(DevionGames.InventorySystem.Item item, int amount, DevionGames.InventorySystem.Slot slot)
-        {
-            RefreshUI();
+            if (_inventory != null) _inventory.Changed += RefreshUI;
         }
 
         private void OnDestroy()
@@ -64,27 +35,14 @@ namespace STG.CurveDash
                 }
             }
 
-            var equipmentContainer = DevionGames.UIWidgets.WidgetUtility.Find<DevionGames.InventorySystem.ItemContainer>("Equipment");
-            if (equipmentContainer != null)
-            {
-                equipmentContainer.OnAddItem -= OnEquipmentChanged;
-                equipmentContainer.OnRemoveItem -= OnEquipmentChangedAmount;
-            }
+            if (_inventory != null) _inventory.Changed -= RefreshUI;
         }
 
         public void RefreshUI()
         {
             foreach (var slotUI in _equipmentSlots)
             {
-                if (_dataManager.UserData.EquippedItems.TryGetValue(slotUI.Slot, out string itemId))
-                {
-                    var item = _assetManager.GetItem(itemId);
-                    slotUI.SetItem(item);
-                }
-                else
-                {
-                    slotUI.SetItem(null);
-                }
+                slotUI.SetItem(_inventory?.GetEquipped(slotUI.Slot)?.Data);
             }
         }
 

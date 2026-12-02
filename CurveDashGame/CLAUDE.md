@@ -19,7 +19,7 @@ All real-time gameplay lives in ECS systems. `EcsStartup.cs` owns the `EcsWorld`
 
 ### Dependency Injection (Zenject / Extenject)
 
-Services and settings are bound via Zenject installers. `GameSettingsInstaller` binds `GameSettings` and `AudioSettings`. Key injectables: `DataManager`, `ShopService`, `AssetManager`, `VfxPoolManager`, `SmartEquipService`.
+Services and settings are bound via Zenject installers. `GameSettingsInstaller` binds `GameSettings` and `AudioSettings`. Key injectables: `DataManager`, `ShopService`, `AssetManager`, `VfxPoolManager`, `PlayerInventoryService`, `ItemRollService`.
 
 ### Settings-Driven Design
 
@@ -27,26 +27,33 @@ Services and settings are bound via Zenject installers. `GameSettingsInstaller` 
 
 ## Equipment & Item System
 
-The inventory UI is powered by the **Devion Games Inventory System** (third-party). Custom code bridges it to game logic.
+Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logic in `Assets/Scripts/Inventory/`. Devion Games was removed.
 
-### Key bridge classes
-- `CurveDashEquipmentAdapter` — Devion ↔ game data sync; listens to Devion slot events
-- `EquipmentResolver` (`Assets/Scripts/Systems/Equipment/EquipmentResolver.cs`) — resolves which visual slots (LeftHand/RightHand) each item occupies
-- `SmartEquipService` — auto-fill and partner-equipping logic (e.g. bow auto-equips arrows)
+### Key classes
+- `PlayerInventoryService` (Zenject singleton): owns the PoE-style shaped `GridBag` (Bag) and the equipment `SetBag` (Equipment), and persists them to UserData. Exposes `Changed`, `EquipmentChanged(slot, prev, cur)` and `Reloaded`, plus `AddNew`, `Equip`, `Unequip`, `Destroy` and `Save`. It enforces hand rules on every equipment change, including GDS drag-and-drop.
+- `CurveDashItem` is the runtime item (ItemData + rolled affixes + sockets). `EquipRules` holds slot compatibility and `PreferredSlot`.
+- `PlayerView` listens to `EquipmentChanged` and `Reloaded`. It builds weapon, armor, belt and flask visuals, maps hands (MainHand Bow/2H → left, 1H → right; OffHand arrow → right, shield → left, 1H → dual wield), auto-equips arrows for bows, and raises `SocketedSkillsChanged` for the skill bar.
+- Stats come from our own system in `STG.CurveDash.Stats` (`StatsManager.Player`, `Attribute`, `StatMod`). `AffixStatMapper` maps affix `StatType` to character-sheet stat names.
 
-### Slot assignment rules (EquipmentResolver)
-- `BowData` → `{LeftHand=bow, RightHand=arrow}`
-- `TwoHandedWeaponData` → both hands
-- `OneHandedWeaponData` → right hand primary, supports dual-wield
-- `OffHandData.Arrow` → must pair with a bow
-- `OffHandData.Shield` → left hand; incompatible with 2H/Bow
+### UI (`Assets/Scripts/UI/Inventory/`)
+- `CurveDashInventoryStore` (GDS `Store`): ghost drag state, `UiOpen`, and `ItemTapped`. Dropping outside the window or closing it returns the ghost item to the bag.
+- `CurveDashInventoryInput`: drag-and-drop through Input System `Pointer.current` (touch + mouse). A tap opens `ItemActionSheet`.
+- `CurveDashInventoryWindow`: binds `GridBagView` and `SetBagView`, and runs a responsive layout for portrait screens. GDS views only listen while enabled, so the bag view is re-initialised each time the window opens.
+- `ItemActionSheet` (equip, details, sockets, roll, destroy), `ItemRollUI`, `EquipmentSocketUI`, `ItemTooltipText`, `UIStatBar` (HUD vitals) and `ActionbarCooldownUI` (skill bar).
+
+### Patched third-party code
+- `Assets/GDS/Core.UGUI/Views/Grid/GridBagView.cs` `Update` uses `Pointer.current` (the original used `Mouse.current`). Re-importing GDS reverts this.
 
 ### Item hierarchy
 `ItemData` → `WeaponData` → `BowData` | `OneHandedWeaponData` | `TwoHandedWeaponData` | `OffHandData`
-Also: `ArmorItemData`, `GemItemData`, `CurrencyItemData`.
+Also: `ArmorItemData`, `GemItemData`, `CurrencyItemData`, `FlaskItemData`, `BeltItemData`.
 
-### Devion integration caveat
-Devion fires slot-change events synchronously during its own update loop. Avoid writing back to Devion slots inside those event handlers — use `pendingAutoEquippedPartner` deferred pattern already established in `SmartEquipService`.
+## World Art (KUBIKOS)
+
+- Block-part skins, obstacles and clouds in `GameAssetCatalog` point to wrapper prefabs in `Assets/Prefabs/Kubikos/` (Tiles, Obstacles, Clouds). Each wrapper scales and positions a Kubikos URP prefab to match the footprint of the VoxBox asset it replaced. The wrappers are addressable.
+- Pickup prefabs in `Assets/Prefabs/Pickups/` (Gem/Curency/Flask defaults, Crystal, Shield) keep their GUIDs but now use a Kubikos "Model" child, and the old renderer is disabled.
+- `Assets/Materials/TerrainMat.mat` uses Kubikos `Textures/Planes/Ground.png`.
+- `Assets/Art/UI/Legacy/` holds generic sprites, the fade animator, the audio mixer and the avatar render texture salvaged from Devion (same GUIDs) that MainGame still uses.
 
 ## Data & Persistence
 
@@ -90,15 +97,15 @@ Assets/Scenes/
 | `com.unity.inputsystem` | Input |
 | `com.unity.services.cloudsave` | Cloud persistence |
 | `com.unity.render-pipelines.universal` | URP |
-| Devion Games Inventory System | Inventory/equipment UI (third-party, in Assets/) |
+| GDS Inventory Framework PRO | Inventory grid / equipment UI (third-party, `Assets/GDS/`) |
+| KUBIKOS 3D Cube World | World art: tiles, trees, clouds, pickups |
 
 ## Development Notes
 
 - **No build CLI** — open the project in Unity Editor (6000.5.8f1) and use the Unity Editor build pipeline.
 - **Tests** live in `Assets/Scripts/Editor/` (edit-mode) and `Assets/Scripts/Test/` (play-mode). Run via Unity Test Runner (`Window > General > Test Runner`).
 - Equipment data assets live in `Assets/Data/DTOS/Weapons/` as ScriptableObject `.asset` files; edit them in the Inspector or with custom editor tools in `Assets/Scripts/Editor/`.
-- The Devion ItemDatabase for equipment is `CurveDash_Vaal_Reliquary` — equipment regions are `MainHand` and `OffHand`.
 - `com.leopotam.ecslite.unityeditor` is **embedded** in `Packages/` (not pulled from git) because upstream uses `EndNameEditAction`, an error in Unity 6000.5. To go back to upstream, delete the folder and re-add the git URL to `manifest.json`.
-- Unity 6000.5 makes the int instance-ID APIs (`GetInstanceID`, `InstanceIDToObject`, `EndNameEditAction`) compile errors — use `GetEntityId()` / `EditorUtility.EntityIdToObject` / `AssetCreationEndAction`. Devion Games scripts were patched for this; re-importing Devion will revert those fixes.
+- Unity 6000.5 makes the int instance-ID APIs (`GetInstanceID`, `InstanceIDToObject`, `EndNameEditAction`) compile errors — use `GetEntityId()` / `EditorUtility.EntityIdToObject` / `AssetCreationEndAction`. 
 - URP 17.5 removed the compatibility-mode `ScriptableRenderPass.Execute` / `OnCameraSetup`; render features must implement `RecordRenderGraph` only.
 - VFX and monster GameObjects use Zenject pools (`VfxPoolManager`) — do not Destroy them directly; return them to the pool.

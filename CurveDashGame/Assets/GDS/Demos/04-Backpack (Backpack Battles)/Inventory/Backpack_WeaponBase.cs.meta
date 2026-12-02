@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 3ed595219578e444da1572df69b21e51
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/04-Backpack (Backpack Battles)/Inventory/Backpack_WeaponBase.cs
+  uploadId: 1014152

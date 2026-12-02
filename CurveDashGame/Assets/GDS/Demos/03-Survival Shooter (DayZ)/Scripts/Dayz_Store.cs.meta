@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 63bca579bf1188a49a744797a0138010
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/03-Survival Shooter (DayZ)/Scripts/Dayz_Store.cs
+  uploadId: 1014152

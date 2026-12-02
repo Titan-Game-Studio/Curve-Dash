@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 44b084e20f54d1b488ce0609ece44cc1
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/Prefabs/InteractiveCube.prefab
+  uploadId: 1014152

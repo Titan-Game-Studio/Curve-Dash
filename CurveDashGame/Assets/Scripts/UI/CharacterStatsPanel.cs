@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using DevionGames.StatSystem;
+using STG.CurveDash.Stats;
 
 namespace STG.CurveDash
 {
@@ -222,7 +222,7 @@ namespace STG.CurveDash
             }
 
             bool otherHeader = false;
-            foreach (var stat in handler.m_Stats)
+            foreach (var stat in handler.Stats)
             {
                 if (stat == null || shown.Contains(stat)) continue;
                 if (!otherHeader) { AppendHeader("Other"); otherHeader = true; }
@@ -364,7 +364,7 @@ namespace STG.CurveDash
                 int level = lvlStat != null ? Mathf.RoundToInt(lvlStat.Value) : 1;
                 value = Mathf.RoundToInt(stat.Value) + " / " + PlayerStatService.ExpToNextLevel(level);
             }
-            else if (stat is DevionGames.StatSystem.Attribute attr)
+            else if (stat is STG.CurveDash.Stats.Attribute attr)
                 value = Mathf.RoundToInt(attr.CurrentValue) + " / " + Mathf.RoundToInt(attr.Value);
             else
                 value = FormatValue(stat.Name, stat.Value);

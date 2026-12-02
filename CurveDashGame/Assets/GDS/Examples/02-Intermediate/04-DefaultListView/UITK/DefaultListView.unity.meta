@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: f69734d1bfa60374fbbfa3889aaba4df
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/02-Intermediate/04-DefaultListView/UITK/DefaultListView.unity
+  uploadId: 1014152

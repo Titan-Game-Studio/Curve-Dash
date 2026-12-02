@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 4fd02c744e974324f928a8c8119ea995
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core/Inventory/Grid/GridMath.cs
+  uploadId: 1014152

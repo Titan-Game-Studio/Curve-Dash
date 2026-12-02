@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: e96f0e5d7f9c4be4391648488d9f3bbb
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/04-Grid/01-MinimalGrid/UGUI/MinimalGrid_UGUI.unity
+  uploadId: 1014152

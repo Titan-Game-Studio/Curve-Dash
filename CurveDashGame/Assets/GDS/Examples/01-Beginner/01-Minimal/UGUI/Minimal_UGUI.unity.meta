@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 8d273edff91d2254cb69755639beb7ec
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/01-Beginner/01-Minimal/UGUI/Minimal_UGUI.unity
+  uploadId: 1014152

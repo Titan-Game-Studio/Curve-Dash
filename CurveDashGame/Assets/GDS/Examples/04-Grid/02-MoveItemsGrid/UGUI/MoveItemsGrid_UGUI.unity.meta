@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 5eae192df3223c94695c55755e6406de
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/04-Grid/02-MoveItemsGrid/UGUI/MoveItemsGrid_UGUI.unity
+  uploadId: 1014152

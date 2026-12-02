@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: dd32a68a4a42f2a4c920f55f57de2c59
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/CloseButton.prefab
+  uploadId: 1014152

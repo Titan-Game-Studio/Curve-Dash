@@ -15,8 +15,8 @@ namespace STG.CurveDash.Tests
             var mappings = AffixStatMapper.GetMappings(StatType.AddedPhysicalDamage).ToList();
 
             Assert.AreEqual(2, mappings.Count);
-            Assert.IsTrue(mappings.Any(m => m.DevionStatName == "Min Damage" && m.Contribution == AffixStatMapper.ContributionType.FlatAdd));
-            Assert.IsTrue(mappings.Any(m => m.DevionStatName == "Max Damage" && m.Contribution == AffixStatMapper.ContributionType.FlatAdd));
+            Assert.IsTrue(mappings.Any(m => m.StatName == "Min Damage" && m.Contribution == AffixStatMapper.ContributionType.FlatAdd));
+            Assert.IsTrue(mappings.Any(m => m.StatName == "Max Damage" && m.Contribution == AffixStatMapper.ContributionType.FlatAdd));
         }
 
         [Test]
@@ -43,8 +43,8 @@ namespace STG.CurveDash.Tests
             var mappings = AffixStatMapper.GetMappings(StatType.IncreasedPhysicalDamage).ToList();
 
             Assert.AreEqual(2, mappings.Count);
-            Assert.IsTrue(mappings.Any(m => m.DevionStatName == "Min Damage" && m.Contribution == AffixStatMapper.ContributionType.PercentMult));
-            Assert.IsTrue(mappings.Any(m => m.DevionStatName == "Max Damage" && m.Contribution == AffixStatMapper.ContributionType.PercentMult));
+            Assert.IsTrue(mappings.Any(m => m.StatName == "Min Damage" && m.Contribution == AffixStatMapper.ContributionType.PercentMult));
+            Assert.IsTrue(mappings.Any(m => m.StatName == "Max Damage" && m.Contribution == AffixStatMapper.ContributionType.PercentMult));
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace STG.CurveDash.Tests
             var mappings = AffixStatMapper.GetMappings(StatType.IncreasedCriticalChance).ToList();
 
             Assert.AreEqual(1, mappings.Count);
-            Assert.AreEqual("Critical Strike", mappings[0].DevionStatName);
+            Assert.AreEqual("Critical Strike", mappings[0].StatName);
             Assert.AreEqual(AffixStatMapper.ContributionType.FlatAdd, mappings[0].Contribution);
         }
 
@@ -164,7 +164,7 @@ namespace STG.CurveDash.Tests
             float total = 0f;
             foreach (var a in affixes)
                 foreach (var m in AffixStatMapper.GetMappings(a.Type))
-                    if (m.DevionStatName == statName && m.Contribution == AffixStatMapper.ContributionType.FlatAdd)
+                    if (m.StatName == statName && m.Contribution == AffixStatMapper.ContributionType.FlatAdd)
                         total += a.Value;
             return total;
         }
@@ -174,7 +174,7 @@ namespace STG.CurveDash.Tests
             float total = 0f;
             foreach (var a in affixes)
                 foreach (var m in AffixStatMapper.GetMappings(a.Type))
-                    if (m.DevionStatName == statName && m.Contribution == AffixStatMapper.ContributionType.PercentMult)
+                    if (m.StatName == statName && m.Contribution == AffixStatMapper.ContributionType.PercentMult)
                         total += a.Value;
             return total;
         }

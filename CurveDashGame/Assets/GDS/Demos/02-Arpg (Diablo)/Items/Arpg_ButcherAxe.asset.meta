@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 76712aa071591464caba1769d6590db5
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/02-Arpg (Diablo)/Items/Arpg_ButcherAxe.asset
+  uploadId: 1014152

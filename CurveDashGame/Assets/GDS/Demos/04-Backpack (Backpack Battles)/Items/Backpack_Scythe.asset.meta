@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: e20b083c1fca54b45a94ed82ddc820eb
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/04-Backpack (Backpack Battles)/Items/Backpack_Scythe.asset
+  uploadId: 1014152

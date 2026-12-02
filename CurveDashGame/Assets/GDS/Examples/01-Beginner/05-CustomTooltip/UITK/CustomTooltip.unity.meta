@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: ba2eed8586bf28848a4517f51435ef57
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/01-Beginner/05-CustomTooltip/UITK/CustomTooltip.unity
+  uploadId: 1014152

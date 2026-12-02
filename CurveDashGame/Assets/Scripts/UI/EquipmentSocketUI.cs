@@ -3,19 +3,19 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using DevionGames.InventorySystem;
+using STG.CurveDash.Inventory;
 
 namespace STG.CurveDash
 {
     /// <summary>
-    /// PoE-style gem sockets surfaced inside the Devion "Equipment" window, designed for touch / mobile:
+    /// PoE-style gem sockets for equipped gear, designed for touch / mobile:
     ///   • draws a socket-pip strip on every equipped item slot (● = gem, tinted by its socket colour;
     ///     ○ = empty) so the player can see at a glance how many sockets a piece has and which are filled;
     ///   • a tap-driven popup — opened by tapping the pip strip — to read each gem's stats, remove a gem
     ///     (→ bag), or socket / replace a gem chosen
     ///     from the bag. No hover and no drag (both unreliable on mobile): everything is plain taps.
     ///
-    /// Self-bootstraps and finds the live <see cref="PlayerView"/> / Devion containers at runtime, so it
+    /// Self-bootstraps and finds the live <see cref="PlayerView"/> / inventory at runtime, so it
     /// needs no scene wiring. Gem mutations are delegated to PlayerView (UnsocketGem / SocketGemIntoSlot /
     /// ReplaceGemAtSlot) which owns the runtime sockets and persistence.
     /// </summary>
@@ -32,20 +32,19 @@ namespace STG.CurveDash
             _instance = go.AddComponent<EquipmentSocketUI>();
         }
 
-        // ---------------------------------------------------------------- public API (Devion ItemSlot hook)
+        // ---------------------------------------------------------------- public API
 
-        /// <summary>True if this Devion item maps to game gear that has at least one socket.</summary>
-        public static bool HasSockets(Item item)
+        /// <summary>True if this inventory item is gear that has at least one socket.</summary>
+        public static bool HasSockets(CurveDashItem item)
         {
-            return item is CurveDashEquipmentAdapter a && a.OriginalEquipmentData != null
-                   && GetMaxSockets(a.OriginalEquipmentData) > 0;
+            return item?.Data != null && GetMaxSockets(item.Data) > 0;
         }
 
-        /// <summary>Opens the socket popup for the given Devion equipment item (called by the context menu).</summary>
-        public static void OpenFor(Item item)
+        /// <summary>Opens the socket popup for the given equipped item (called by the context menu).</summary>
+        public static void OpenFor(CurveDashItem item)
         {
             if (_instance == null) Bootstrap();
-            if (_instance != null) _instance.OpenPopup(item as CurveDashEquipmentAdapter);
+            if (_instance != null) _instance.OpenPopup(item);
         }
 
         // ---------------------------------------------------------------- state
@@ -61,7 +60,7 @@ namespace STG.CurveDash
         private PlayerView _cachedPlayer;
 
         private Mode _mode = Mode.Sockets;
-        private CurveDashEquipmentAdapter _target;        // item whose sockets we are editing
+        private CurveDashItem _target;        // item whose sockets we are editing
         private EquipmentSlot _targetSlot;
         private AbilityData _pickerReplaceAbility;         // null → socket an empty slot; else → replace this gem
 
@@ -87,10 +86,9 @@ namespace STG.CurveDash
             return _cachedPlayer;
         }
 
-        private static ItemContainer GetInventoryContainer()
+        private static PlayerInventoryService GetInventory()
         {
-            var found = DevionGames.UIWidgets.WidgetUtility.FindAll<ItemContainer>("Inventory");
-            return (found != null && found.Length > 0) ? found[0] : null;
+            return GameInstaller.GlobalContainer != null ? GameInstaller.GlobalContainer.TryResolve<PlayerInventoryService>() : null;
         }
 
         // ---------------------------------------------------------------- popup scaffold
@@ -109,7 +107,7 @@ namespace STG.CurveDash
             canvasGO.transform.SetParent(transform, false);
             _canvas = canvasGO.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 31000; // above Devion UI and the GemTreePanel overlay
+            _canvas.sortingOrder = 31000; // above the inventory UI and the GemTreePanel overlay
             var scaler = canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
@@ -182,13 +180,13 @@ namespace STG.CurveDash
 
         // ---------------------------------------------------------------- popup behaviour
 
-        private void OpenPopup(CurveDashEquipmentAdapter adapter)
+        private void OpenPopup(CurveDashItem adapter)
         {
-            if (adapter == null || adapter.OriginalEquipmentData == null) return;
-            if (GetMaxSockets(adapter.OriginalEquipmentData) <= 0) return;
+            if (adapter == null || adapter.Data == null) return;
+            if (GetMaxSockets(adapter.Data) <= 0) return;
 
             _target = adapter;
-            _targetSlot = GetItemSlot(adapter.OriginalEquipmentData);
+            _targetSlot = GetItemSlot(adapter.Data);
             _mode = Mode.Sockets;
             _pickerReplaceAbility = null;
             ShowPopup(true);
@@ -203,7 +201,7 @@ namespace STG.CurveDash
         private void Rebuild()
         {
             ClearContent();
-            if (_target == null || _target.OriginalEquipmentData == null) { ShowPopup(false); return; }
+            if (_target == null || _target.Data == null) { ShowPopup(false); return; }
 
             if (_mode == Mode.Sockets) BuildSocketsView();
             else BuildPickerView();
@@ -212,7 +210,7 @@ namespace STG.CurveDash
         private void BuildSocketsView()
         {
             var pv = GetPlayerView();
-            var data = _target.OriginalEquipmentData;
+            var data = _target.Data;
             int max = GetMaxSockets(data);
             var runtime = pv != null ? GetRuntimeGems(pv, data, _targetSlot) : new List<AbilityData>();
 
@@ -338,7 +336,7 @@ namespace STG.CurveDash
             Rebuild();
         }
 
-        private void DoSocketFromBag(GemItemData gem, Item instance)
+        private void DoSocketFromBag(GemItemData gem, CurveDashItem instance)
         {
             var pv = GetPlayerView();
             if (pv == null || gem == null) return;
@@ -350,8 +348,8 @@ namespace STG.CurveDash
             if (ok)
             {
                 // Consume the gem we just socketed from the bag.
-                var inv = GetInventoryContainer();
-                if (inv != null && instance != null) inv.RemoveItem(instance);
+                var inv = GetInventory();
+                if (inv != null && instance != null) inv.Destroy(instance);
             }
 
             _mode = Mode.Sockets;
@@ -359,20 +357,17 @@ namespace STG.CurveDash
             Rebuild();
         }
 
-        private struct BagGem { public Item Instance; public GemItemData Gem; }
+        private struct BagGem { public CurveDashItem Instance; public GemItemData Gem; }
 
         private List<BagGem> CollectBagGems()
         {
             var list = new List<BagGem>();
-            var inv = GetInventoryContainer();
+            var inv = GetInventory();
             if (inv == null) return list;
 
-            foreach (var slot in inv.Slots)
-            {
-                if (slot == null || slot.IsEmpty || slot.ObservedItem == null) continue;
-                if (slot.ObservedItem is CurveDashItemAdapter adapter && adapter.OriginalItemData is GemItemData gem && gem.EmbeddedAbility != null)
-                    list.Add(new BagGem { Instance = slot.ObservedItem, Gem = gem });
-            }
+            foreach (var item in inv.BagItems)
+                if (item?.Data is GemItemData gem && gem.EmbeddedAbility != null)
+                    list.Add(new BagGem { Instance = item, Gem = gem });
             return list;
         }
 
@@ -472,7 +467,7 @@ namespace STG.CurveDash
         // so the player sees the concrete payoff of socketing / swapping a gem without leaving the popup.
         private void BuildDpsSection()
         {
-            var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+            var handler = STG.CurveDash.Stats.StatsManager.Player;
             if (handler == null) return;
 
             float min   = StatVal(handler, "Min Damage");
@@ -492,7 +487,7 @@ namespace STG.CurveDash
             NewText(_content, "<color=#3a3f4a>────────────</color>", 20, TextAnchor.UpperLeft).raycastTarget = false;
         }
 
-        private static float StatVal(DevionGames.StatSystem.StatsHandler handler, string name)
+        private static float StatVal(STG.CurveDash.Stats.StatsHandler handler, string name)
         {
             var s = handler.GetStat(name);
             return s != null ? s.Value : 0f;

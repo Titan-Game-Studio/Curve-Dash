@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 40cf4a6aec969824bbe1a83d1898babc
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/SO/Items/Common_Wood.asset
+  uploadId: 1014152

@@ -46,6 +46,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0bf06fc1f397d0d4a8dd9273973712e4
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_Snow.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0d7a0b4702b417941972c15167149dfc
     m_Address: Feet Armor Type 4 Color 2 Part
     m_ReadOnly: 0
@@ -78,6 +83,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 150e31000c24a7b47aae9f04278cb0f5
     m_Address: FREE GREAT SWORD 2 COLOR 2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 153ef967629ffc648984da2ca0c6d71e
+    m_Address: Assets/Prefabs/Kubikos/Obstacles/Tree_2.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -176,6 +186,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 365093ffc21667f42a5b5b1b11204a25
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_Grass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 36b7ef650d5ab78498bd12d283e23228
+    m_Address: Assets/Prefabs/Kubikos/Obstacles/Tree_1.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3f85231310b14de468a0bfbe9c64b4c6
     m_Address: FREE GREAT SWORD 3 COLOR 2
     m_ReadOnly: 0
@@ -223,6 +243,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 49c8b6d1e7bbec14c9730cc1074e2fe9
     m_Address: Tile 7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4cd46cc9e3857b940897a0d5b85d2bb9
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_Concrete.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -326,6 +351,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7912cc7050991834988f7429035ff45d
+    m_Address: Assets/Prefabs/Kubikos/Obstacles/Tree_3.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d22cc3e5b84f454f907f4b458609d08
     m_Address: Chest Armor Type 5 Color 3 Part
     m_ReadOnly: 0
@@ -353,6 +383,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8bc53569de53b3144a7db7ca5aa2231d
     m_Address: FREE GREAT BOW 1 COLOR 1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8bc99eff1425c9741a3474ced8ada5a0
+    m_Address: Assets/Prefabs/Kubikos/Clouds/Cloud2.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -386,13 +421,38 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 98884d2b9d611a34983213a119088ad1
+    m_Address: Assets/Prefabs/Kubikos/Obstacles/Tree_4.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9c2bae9b9c1345047a8b6ef8129f77df
     m_Address: Chest Armor Type 2 Color 1 Part
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a298c6bb426b8ec44a488501d5a994f0
+    m_Address: Assets/Prefabs/Kubikos/Clouds/Cloud1.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a75ad94577d9dc441aa4ae2fef082924
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_SoilWGrass_1.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a7fdd78ad9e07b74387838c8aa355570
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_RockWGrass_1.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a8b2b40a8ef388d47b3c1a9ce098ff86
     m_Address: FREE ONE HANDED SWORD 3 COLOR 1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aaa79c0248e74e74f8c70e8f08d96264
+    m_Address: Assets/Prefabs/Kubikos/Clouds/CloudGroup1.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -408,6 +468,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b1b493e68187df9489ddabd238957ed8
     m_Address: Cloud 2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b50cea0c0795b664f92360f8ebb16cda
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_Sand.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -511,6 +576,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7605b8b92686eb4893e3ddbbdecd8cb
+    m_Address: Assets/Prefabs/Kubikos/Tiles/Tile_Cube_GroundWGrass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f1a9a1ad81b5ace4d963f7bbb2b38df1
     m_Address: Head Armor Type 5 Color 3 Part
     m_ReadOnly: 0
@@ -533,6 +603,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fcefe9c5763cedb4b8e77fa9b897dc92
     m_Address: FREE ONE HANDED SWORD 2 COLOR 2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd605f28276ab054a825755cbd60a71b
+    m_Address: Assets/Prefabs/Kubikos/Obstacles/Palm_1.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

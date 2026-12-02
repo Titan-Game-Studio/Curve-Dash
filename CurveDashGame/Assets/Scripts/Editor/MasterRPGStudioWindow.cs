@@ -3,7 +3,6 @@ using System.IO;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
-using DevionGames.InventorySystem;
 
 namespace STG.CurveDash.Editor
 {
@@ -29,7 +28,6 @@ namespace STG.CurveDash.Editor
         private const string ABILITIES_PATH = "Assets/Data/DTOS/Abilities";
         private const string AFFIXES_PATH = "Assets/Data/DTOS/Affixs";
         private const string RPG_BASE_PATH = "Assets/Data/DTOS/RPGItems";
-        private const string ADAPTERS_BASE_PATH = "Assets/Data/DTOS/Adapters";
 
         // --- TAB 1: WEAPONS & ARMORS & ACCESSORIES ---
         private enum EquipGenMode { Weapon, Armor, Accessory }
@@ -108,12 +106,12 @@ namespace STG.CurveDash.Editor
             var titleStyle = new GUIStyle(EditorStyles.boldLabel) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
             titleStyle.normal.textColor = new Color(0.2f, 0.8f, 1f);
             GUILayout.Label("✨ MASTER RPG STUDIO ✨", titleStyle, GUILayout.Height(35));
-            GUILayout.Label("All-in-One DTO, Ability, Consumable, Affix & Adapter Generator", EditorStyles.centeredGreyMiniLabel);
+            GUILayout.Label("All-in-One DTO, Ability, Consumable & Affix Generator", EditorStyles.centeredGreyMiniLabel);
             EditorGUILayout.EndVertical();
             GUI.backgroundColor = Color.white;
 
             EditorGUILayout.Space();
-            _selectedTab = GUILayout.Toolbar(_selectedTab, new string[] { "🗡️ Weapons & Armors", "🔮 Abilities & Gems", "⚗️ Flasks & Currencies", "✨ Affixes", "📦 Bulk Adapters & Sync" });
+            _selectedTab = GUILayout.Toolbar(_selectedTab, new string[] { "🗡️ Weapons & Armors", "🔮 Abilities & Gems", "⚗️ Flasks & Currencies", "✨ Affixes", "📦 Utilities" });
             EditorGUILayout.Space();
 
             _scrollPos = EditorGUILayout.BeginScrollView(_scrollPos);
@@ -660,7 +658,7 @@ namespace STG.CurveDash.Editor
             {
                 int n = GenerateAffixFlaskSet();
                 EditorUtility.DisplayDialog("Success",
-                    $"Generated {n} affix flasks (+ Devion adapters, registered in the ItemDatabase) in {RPG_BASE_PATH}/Flasks.", "OK");
+                    $"Generated {n} affix flasks (ready for the inventory) in {RPG_BASE_PATH}/Flasks.", "OK");
             }
 
             _flaskRollCount = Mathf.Clamp(EditorGUILayout.IntField("Random Roll Count", _flaskRollCount), 1, 50);
@@ -669,7 +667,7 @@ namespace STG.CurveDash.Editor
             {
                 int n = RollRandomFlasks(_flaskRollCount);
                 EditorUtility.DisplayDialog("Success",
-                    $"Rolled {n} random flasks (+ Devion adapters, registered in the ItemDatabase) in {RPG_BASE_PATH}/Flasks.", "OK");
+                    $"Rolled {n} random flasks (ready for the inventory) in {RPG_BASE_PATH}/Flasks.", "OK");
             }
             GUI.backgroundColor = Color.white;
             EditorGUILayout.EndVertical();
@@ -797,65 +795,8 @@ namespace STG.CurveDash.Editor
             return asset;
         }
 
-        // Creates/links a Devion CurveDashEquipmentAdapter for each generated flask and registers it in the
-        // Devion ItemDatabase — so generated flasks are immediately usable (equippable into flask slots, shop,
-        // drops). Mirrors the proven CurveDashDatabaseRepair flow: load the DB, resolve the three Flask
-        // equipment regions by their real names, SyncData each adapter, set its regions, back-link the flask's
-        // DevionAdapter, and add the adapter to db.items. Idempotent — re-runs reuse existing adapters/entries.
-        private int WireFlasksIntoDatabase(List<FlaskItemData> flasks)
-        {
-            if (flasks == null || flasks.Count == 0) return 0;
-
-            string[] dbGuids = AssetDatabase.FindAssets("t:ItemDatabase");
-            ItemDatabase db = dbGuids.Length > 0
-                ? AssetDatabase.LoadAssetAtPath<ItemDatabase>(AssetDatabase.GUIDToAssetPath(dbGuids[0]))
-                : null;
-            if (db == null)
-                Debug.LogWarning("[FlaskGen] No ItemDatabase found — adapters created but NOT registered in the database.");
-
-            // Real flask region names live in the DB as "Flask Fist/Second/Third" (see CurveDashDatabaseRepair).
-            // Giving each flask all three lets it slot into any flask slot.
-            var flaskRegions = new List<EquipmentRegion>();
-            if (db?.equipments != null)
-                foreach (var name in new[] { "Flask Fist", "Flask Second", "Flask Third" })
-                {
-                    var r = db.equipments.Find(e => e != null && e.Name == name);
-                    if (r != null) flaskRegions.Add(r);
-                }
-
-            string adapterFolder = EnsureDirectory($"{ADAPTERS_BASE_PATH}/Flasks");
-            int wired = 0;
-
-            foreach (var flask in flasks)
-            {
-                if (flask == null) continue;
-
-                string adapterPath = $"{adapterFolder}/{flask.name}_Adapter.asset";
-                var adapter = AssetDatabase.LoadAssetAtPath<CurveDashEquipmentAdapter>(adapterPath);
-                bool isNew = adapter == null;
-                if (isNew) adapter = ScriptableObject.CreateInstance<CurveDashEquipmentAdapter>();
-
-                adapter.OriginalEquipmentData = flask; // also calls SyncData (category/rarity/properties)
-                adapter.SyncData();
-                if (flaskRegions.Count > 0) adapter.Region = new List<EquipmentRegion>(flaskRegions);
-
-                if (isNew) AssetDatabase.CreateAsset(adapter, adapterPath);
-                else EditorUtility.SetDirty(adapter);
-
-                flask.DevionAdapter = adapter;
-                EditorUtility.SetDirty(flask);
-
-                if (db != null && !db.items.Contains(adapter))
-                {
-                    db.items.Add(adapter);
-                    EditorUtility.SetDirty(db);
-                }
-                wired++;
-            }
-
-            if (db != null) EditorUtility.SetDirty(db);
-            return wired;
-        }
+        // Generated flasks are usable as-is: the GDS inventory builds item bases from ItemData at runtime.
+        private int WireFlasksIntoDatabase(List<FlaskItemData> flasks) => flasks != null ? flasks.Count : 0;
 
         private void CreateCurrency(string cName, CurrencyType type, string desc)
         {
@@ -1007,28 +948,14 @@ namespace STG.CurveDash.Editor
         private void DrawBulkAdaptersTab()
         {
             EditorGUILayout.BeginVertical("box");
-            GUILayout.Label("Devion Games Synchronization Engine", EditorStyles.boldLabel);
-            GUILayout.Label("Instantly syncs, wraps, and auto-heals all items with Devion Inventory Adapters.", EditorStyles.miniLabel);
+            GUILayout.Label("Asset Utilities", EditorStyles.boldLabel);
+            GUILayout.Label("The GDS inventory builds its item bases from ItemData at runtime — no adapter assets are needed.", EditorStyles.miniLabel);
             EditorGUILayout.Space();
 
-            GUI.backgroundColor = new Color(0.2f, 0.6f, 1f);
-            if (GUILayout.Button("🛡️ Generate & Organize All Adapters by Folders", GUILayout.Height(40)))
-            {
-                GenerateAndOrganizeAdapters();
-            }
-
-            EditorGUILayout.Space();
             GUI.backgroundColor = new Color(0.8f, 0.2f, 0.5f);
             if (GUILayout.Button("🖼️ Auto Assign Icons by Name", GUILayout.Height(40)))
             {
                 AutoAssignIconsByName();
-            }
-
-            EditorGUILayout.Space();
-            GUI.backgroundColor = new Color(1f, 0.5f, 0.1f);
-            if (GUILayout.Button("✨ Bulk Sync & Auto-Heal Prices for All Assets", GUILayout.Height(40)))
-            {
-                BulkSyncAndHealAllAdapters();
             }
             GUI.backgroundColor = Color.white;
             EditorGUILayout.EndVertical();
@@ -1215,79 +1142,6 @@ namespace STG.CurveDash.Editor
             input = input.Replace("manaflasksmall", "eternalmanaflask");
 
             return input;
-        }
-
-        private void GenerateAndOrganizeAdapters()
-        {
-            EnsureDirectory(ADAPTERS_BASE_PATH);
-            int count = 0;
-            count += BulkCreateAdapters($"{RPG_BASE_PATH}/Gems",       $"{ADAPTERS_BASE_PATH}/Gems");
-            count += BulkCreateAdapters($"{RPG_BASE_PATH}/Flasks",     $"{ADAPTERS_BASE_PATH}/Flasks");
-            count += BulkCreateAdapters($"{RPG_BASE_PATH}/Currencies", $"{ADAPTERS_BASE_PATH}/Currencies");
-            count += BulkCreateAdapters(WEAPONS_PATH,                  $"{ADAPTERS_BASE_PATH}/Weapons");
-            count += BulkCreateAdapters(ARMORS_PATH,                   $"{ADAPTERS_BASE_PATH}/Armors");
-            // Accessories (Belt / Amulet / Ring)
-            count += BulkCreateAdapters($"{ACCESSORIES_PATH}/BELT",    $"{ADAPTERS_BASE_PATH}/Accessories");
-            count += BulkCreateAdapters($"{ACCESSORIES_PATH}/AMULETS", $"{ADAPTERS_BASE_PATH}/Accessories");
-            count += BulkCreateAdapters($"{ACCESSORIES_PATH}/RINGS",   $"{ADAPTERS_BASE_PATH}/Accessories");
-
-            AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
-            EditorUtility.DisplayDialog("Success", $"Successfully Created/Updated {count} Devion Adapters inside: {ADAPTERS_BASE_PATH}", "OK");
-        }
-
-        private int BulkCreateAdapters(string sourceFolder, string targetFolder)
-        {
-            if (!Directory.Exists(sourceFolder)) return 0;
-            EnsureDirectory(targetFolder);
-
-            string[] files = Directory.GetFiles(sourceFolder, "*.asset", SearchOption.AllDirectories);
-            int count = 0;
-
-            foreach (string file in files)
-            {
-                string cleanFile = file.Replace("\\", "/");
-                var itemData = AssetDatabase.LoadAssetAtPath<ItemData>(cleanFile);
-                if (itemData == null) continue;
-
-                string adapterPath = $"{targetFolder}/{itemData.name}_Adapter.asset";
-                bool isNew = false;
-                ScriptableObject adapter;
-
-                bool isEquipSlotItem = itemData is EquippableData || itemData is ArmorItemData
-                    || itemData is BeltItemData || itemData is AmuletItemData || itemData is RingItemData;
-
-                if (isEquipSlotItem)
-                {
-                    var existing = AssetDatabase.LoadAssetAtPath<CurveDashEquipmentAdapter>(adapterPath);
-                    if (existing != null) { adapter = existing; existing.OriginalEquipmentData = itemData; existing.SyncData(); }
-                    else { var newA = ScriptableObject.CreateInstance<CurveDashEquipmentAdapter>(); newA.OriginalEquipmentData = itemData; newA.SyncData(); adapter = newA; isNew = true; }
-                }
-                else
-                {
-                    var existing = AssetDatabase.LoadAssetAtPath<CurveDashItemAdapter>(adapterPath);
-                    if (existing != null) { adapter = existing; existing.OriginalItemData = itemData; existing.SyncData(); }
-                    else { var newA = ScriptableObject.CreateInstance<CurveDashItemAdapter>(); newA.OriginalItemData = itemData; newA.SyncData(); adapter = newA; isNew = true; }
-                }
-
-                if (isNew) AssetDatabase.CreateAsset(adapter, adapterPath);
-                else EditorUtility.SetDirty(adapter);
-                count++;
-            }
-            return count;
-        }
-
-        private void BulkSyncAndHealAllAdapters()
-        {
-            string[] aGuids = AssetDatabase.FindAssets("t:CurveDashItemAdapter");
-            int c1 = 0;
-            foreach (string g in aGuids) { var a = AssetDatabase.LoadAssetAtPath<CurveDashItemAdapter>(AssetDatabase.GUIDToAssetPath(g)); if (a != null) { a.SyncData(); EditorUtility.SetDirty(a); c1++; } }
-
-            string[] eGuids = AssetDatabase.FindAssets("t:CurveDashEquipmentAdapter");
-            int c2 = 0;
-            foreach (string g in eGuids) { var a = AssetDatabase.LoadAssetAtPath<CurveDashEquipmentAdapter>(AssetDatabase.GUIDToAssetPath(g)); if (a != null) { a.SyncData(); EditorUtility.SetDirty(a); c2++; } }
-
-            AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
-            EditorUtility.DisplayDialog("Success", $"Successfully Auto-Healed {c1 + c2} Assets!", "OK");
         }
 
         private static string EnsureDirectory(string path)

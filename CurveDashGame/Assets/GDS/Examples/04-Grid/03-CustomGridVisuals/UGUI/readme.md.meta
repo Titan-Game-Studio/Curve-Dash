@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: d2ad0567cf4358e478b468a49e5ce959
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/04-Grid/03-CustomGridVisuals/UGUI/readme.md
+  uploadId: 1014152

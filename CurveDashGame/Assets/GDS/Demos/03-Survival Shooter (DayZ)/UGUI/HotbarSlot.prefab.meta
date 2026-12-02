@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: dbe792dd9b118fb499372c4d2e08a82f
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/03-Survival Shooter (DayZ)/UGUI/HotbarSlot.prefab
+  uploadId: 1014152

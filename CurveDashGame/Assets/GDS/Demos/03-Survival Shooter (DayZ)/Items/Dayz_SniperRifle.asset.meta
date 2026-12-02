@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 84992bcb1387a664e81a3d65cbe21ee2
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/03-Survival Shooter (DayZ)/Items/Dayz_SniperRifle.asset
+  uploadId: 1014152

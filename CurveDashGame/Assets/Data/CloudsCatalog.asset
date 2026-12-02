@@ -13,17 +13,17 @@ MonoBehaviour:
   m_Name: CloudsCatalog
   m_EditorClassIdentifier: Assembly-CSharp::STG.CurveDash.GameObjectReferenceCatalog
   References:
-  - m_AssetGUID: 677b33b4a03ff8c4db79777386fcd1eb
+  - m_AssetGUID: a298c6bb426b8ec44a488501d5a994f0
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
-  - m_AssetGUID: b1b493e68187df9489ddabd238957ed8
+  - m_AssetGUID: 8bc99eff1425c9741a3474ced8ada5a0
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
-  - m_AssetGUID: 200eddb88b63c214aae72c374ba0b178
+  - m_AssetGUID: aaa79c0248e74e74f8c70e8f08d96264
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 

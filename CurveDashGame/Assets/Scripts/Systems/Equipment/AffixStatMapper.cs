@@ -12,12 +12,12 @@ namespace STG.CurveDash
 
         public readonly struct StatMapping
         {
-            public readonly string DevionStatName;
+            public readonly string StatName;
             public readonly ContributionType Contribution;
 
             public StatMapping(string devionStatName, ContributionType contribution)
             {
-                DevionStatName = devionStatName;
+                StatName = devionStatName;
                 Contribution = contribution;
             }
         }
@@ -106,7 +106,7 @@ namespace STG.CurveDash
         /// Every distinct Devion stat name any affix can write to. The equipment adapter resets these
         /// to zero before re-applying so repeated SyncData calls stay idempotent (no stat accumulation).
         /// </summary>
-        public static IReadOnlyList<string> AllDevionStatNames
+        public static IReadOnlyList<string> AllStatNames
         {
             get
             {
@@ -115,8 +115,8 @@ namespace STG.CurveDash
                     _allNames = new List<string>();
                     foreach (var kv in Map)
                         foreach (var mapping in kv.Value)
-                            if (!_allNames.Contains(mapping.DevionStatName))
-                                _allNames.Add(mapping.DevionStatName);
+                            if (!_allNames.Contains(mapping.StatName))
+                                _allNames.Add(mapping.StatName);
                 }
                 return _allNames;
             }

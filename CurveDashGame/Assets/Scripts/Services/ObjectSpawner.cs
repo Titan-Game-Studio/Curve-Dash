@@ -10,6 +10,7 @@ namespace STG.CurveDash
 {
     public class ObjectSpawner
     {
+        private readonly Inventory.PlayerInventoryService inventory;
         private readonly EcsWorld world;
         private readonly CrystalViewPool crystalViewPool;
         private readonly MonsterViewPool monsterViewPool;
@@ -45,9 +46,10 @@ namespace STG.CurveDash
             CrystalViewPool crystalViewPool, ObstacleViewPool obstacleViewPool, ShieldViewPool shieldViewPool, CloudViewPool cloudViewPool, 
             PlayerViewFactory playerViewFactory, MonsterViewPool monsterViewPool,
             ItemPickupViewPool itemPickupViewPool, 
-            GameAssetCatalog assetCatalog, AssetManager assetManager)
+            GameAssetCatalog assetCatalog, AssetManager assetManager, Inventory.PlayerInventoryService inventory)
         {
             this.world = world;
+            this.inventory = inventory;
             this.assetCatalog = assetCatalog;
             this.assetManager = assetManager;
             this.blockViewPool = blockViewPool;
@@ -94,44 +96,8 @@ namespace STG.CurveDash
         {
             var gameObject = playerViewFactory.Create().gameObject;
 
-            // Dynamically attach and configure the Devion Games StatsHandler so stats are registered and visible to the UI
-            var handler = gameObject.GetComponent<DevionGames.StatSystem.StatsHandler>();
-            if (handler == null)
-            {
-                handler = gameObject.AddComponent<DevionGames.StatSystem.StatsHandler>();
-                
-                // Use reflection to set private field m_HandlerName to "Player Stats"
-                var nameField = typeof(DevionGames.StatSystem.StatsHandler).GetField("m_HandlerName", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                if (nameField != null)
-                {
-                    nameField.SetValue(handler, "Player Stats");
-                }
-
-                // Populate stats list with all stats defined in the Stat Database
-                if (DevionGames.StatSystem.StatsManager.Database != null)
-                {
-                    handler.m_Stats = new List<DevionGames.StatSystem.Stat>();
-                    foreach (var dbStat in DevionGames.StatSystem.StatsManager.Database.items)
-                    {
-                        if (dbStat != null)
-                        {
-                            handler.m_Stats.Add(dbStat);
-                        }
-                    }
-                    UnityEngine.Debug.Log($"<color=green>[ObjectSpawner] Programmatically attached StatsHandler to Player and populated {handler.m_Stats.Count} stats from Database.</color>");
-                }
-                else
-                {
-                    UnityEngine.Debug.LogWarning("[ObjectSpawner] DevionGames StatsManager.Database is currently NULL! Cannot populate player stats.");
-                }
-
-                // Force immediate initialization and registration via Reflection to eliminate 1-frame async delay
-                var startMethod = typeof(DevionGames.StatSystem.StatsHandler).GetMethod("Start", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                if (startMethod != null)
-                {
-                    startMethod.Invoke(handler, null);
-                }
-            }
+            // The character sheet is created per run by PlayerStatService.GameStart; make sure one exists for the UI.
+            if (Stats.StatsManager.Player == null) Stats.StatsManager.CreatePlayerHandler();
 
             var entity = CreateEntity<PlayerComponent>(gameObject);
 
@@ -142,8 +108,8 @@ namespace STG.CurveDash
             combat.CurrentWeapon = null;
             combat.CooldownTimer = 0f;
 
-            // Hand the starter kit to a player who has no weapon. The routine itself confirms (after
-            // Devion finishes loading) that no weapon exists in Equipment or the bag before granting,
+            // Hand the starter kit to a player who has no weapon. The routine itself confirms that no
+            // weapon exists in Equipment or the bag before granting,
             // so it never overwrites looted gear and self-heals if the player ends up weaponless.
             if (assetCatalog != null && assetCatalog.MasterItemCatalog != null)
             {
@@ -166,81 +132,24 @@ namespace STG.CurveDash
         // True if the player already has a weapon (equipped OR in the bag). The starter kit is only
         // granted when there is none, so a weaponless player always gets something to fight with —
         // while any looted gear they already own (amulets, armor, boots, etc.) is left untouched.
-        private static bool HasAnyWeapon()
-        {
-            return ContainerHasWeapon("Equipment") || ContainerHasWeapon("Inventory");
-        }
+        private bool HasAnyWeapon() => inventory.FindFirst<WeaponData>() != null;
 
-        private static bool ContainerHasWeapon(string containerName)
-        {
-            foreach (var c in DevionGames.UIWidgets.WidgetUtility.FindAll<DevionGames.InventorySystem.ItemContainer>(containerName))
-            {
-                if (c == null) continue;
-                foreach (var s in c.Slots)
-                {
-                    if (s == null || s.IsEmpty || s.ObservedItem == null) continue;
-                    if (s.ObservedItem is CurveDashEquipmentAdapter adapter && adapter.OriginalEquipmentData is WeaponData)
-                    {
-                        UnityEngine.Debug.Log($"<color=yellow>[StarterEquipment] Existing weapon '{s.ObservedItem.Name}' found in '{containerName}' — starter kit not needed.</color>");
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        // Hands out the one-time, first-run starter kit — exactly ONE weapon, a small Life flask, a
-        // Mana flask and one active skill gem — into the Inventory bag (not auto-equipped). NON-destructive:
-        // waits for Devion to finish loading, bails (just flagging) if a kit was already granted or any
-        // gear already exists, and calls InventoryManager.Save() right after so Devion's own load/save
-        // cycle can't overwrite the freshly granted items.
+        // Hands out the starter kit — exactly ONE weapon, a small Life flask, a Mana flask and one active
+        // skill gem — into the bag (not auto-equipped). NON-destructive: skipped if any weapon already exists.
         private System.Collections.IEnumerator GiveStarterEquipmentRoutine(WeaponData starterWeapon)
         {
-            UnityEngine.Debug.Log($"<color=orange>[StarterEquipment] Routine started for weapon '{starterWeapon?.name ?? "null"}'. Waiting for Devion to load…</color>");
+            // One frame so PlayerInventoryService has restored the saved bag/equipment.
+            yield return null;
 
-            // Wait (capped) until Devion has woken up and finished loading. IsLoaded is set to
-            // !HasSavedData() on init, so when saved data exists it only flips true after a Load()
-            // fires onDataLoaded. In a single-scene boot no Load may ever fire, which would hang this
-            // routine forever — so we time out and proceed; HasAnySavedGear() below still guards gear.
-            const float timeout = 5f;
-            float t = 0f;
-            while ((DevionGames.InventorySystem.InventoryManager.current == null
-                    || !DevionGames.InventorySystem.InventoryManager.IsLoaded)
-                   && t < timeout)
-            {
-                t += Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            t = 0f;
-            while ((DevionGames.UIWidgets.WidgetUtility.FindAll<DevionGames.InventorySystem.ItemContainer>("Equipment").Length == 0 ||
-                    DevionGames.UIWidgets.WidgetUtility.FindAll<DevionGames.InventorySystem.ItemContainer>("Inventory").Length == 0)
-                   && t < timeout)
-            {
-                t += Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            // Let any in-flight Devion load / scene-change settle before we touch the containers,
-            // otherwise its load can land AFTER our additions and wipe them.
-            yield return new UnityEngine.WaitForSecondsRealtime(0.35f);
-
-            // Strip any foreign items the Devion database/save still drags in (demo leftovers such as
-            // "Home Rune", "Bowl", "Scoparius"). Only our own adapters and Currency belong in the bag.
-            PurgeForeignInventoryItems();
-
-            UnityEngine.Debug.Log($"<color=orange>[StarterEquipment] After wait: IsLoaded={DevionGames.InventorySystem.InventoryManager.IsLoaded}, HasAnyWeapon={HasAnyWeapon()}, Database={(DevionGames.InventorySystem.InventoryManager.Database != null)}</color>");
-
-            // Grant only when the player has no weapon at all — leaves any looted gear untouched.
             if (HasAnyWeapon())
             {
                 UnityEngine.Debug.Log("<color=orange>[StarterEquipment] Player already has a weapon — starter kit skipped.</color>");
                 yield break;
             }
 
-            if (starterWeapon == null || DevionGames.InventorySystem.InventoryManager.Database == null)
+            if (starterWeapon == null)
             {
-                UnityEngine.Debug.LogWarning("<color=red>[StarterEquipment] Aborted: starterWeapon or Devion Database is null.</color>");
+                UnityEngine.Debug.LogWarning("<color=red>[StarterEquipment] Aborted: no starter weapon.</color>");
                 yield break;
             }
 
@@ -260,46 +169,8 @@ namespace STG.CurveDash
             var activeGem = PickStarterActiveGem(starterWeapon);
             if (activeGem != null) HelperAddStarterItemToInventory(activeGem);
 
-            // Persist immediately so Devion's autosave/load cycle can't overwrite the granted items.
-            DevionGames.InventorySystem.InventoryManager.Save();
 
             UnityEngine.Debug.Log("<color=green>[StarterEquipment] Minimal starter kit granted and saved.</color>");
-        }
-
-        // Removes every Inventory item that isn't part of our own item system. The shared Devion
-        // database (CurveDash_Vaal_Reliquary) still defines example items (Home Rune, Bowl, Scoparius,
-        // Wood, Axe…) that can leak into the bag through Devion's own save/load. Our real items are
-        // always CurveDashEquipmentAdapter or CurveDashItemAdapter; Currency stacks stay too. Anything
-        // else is a foreign leftover and is stripped, then we persist so it never comes back.
-        private static void PurgeForeignInventoryItems()
-        {
-            var foreign = new List<DevionGames.InventorySystem.Item>();
-            foreach (var c in DevionGames.UIWidgets.WidgetUtility.FindAll<DevionGames.InventorySystem.ItemContainer>("Inventory"))
-            {
-                if (c == null) continue;
-                foreach (var s in c.Slots)
-                {
-                    if (s == null || s.IsEmpty || s.ObservedItem == null) continue;
-                    var item = s.ObservedItem;
-                    bool isOurs = item is CurveDashEquipmentAdapter
-                                  || item is CurveDashItemAdapter
-                                  || item is DevionGames.InventorySystem.Currency;
-                    if (!isOurs && !foreign.Contains(item))
-                        foreign.Add(item);
-                }
-            }
-
-            if (foreign.Count == 0) return;
-
-            foreach (var item in foreign)
-            {
-                UnityEngine.Debug.Log($"<color=red>[StarterEquipment] Removing foreign inventory item '{item.Name}' (type={item.GetType().Name}).</color>");
-                DevionGames.InventorySystem.ItemContainer.RemoveItemCompletely(item);
-            }
-
-            // Persist so Devion's autosave/load cycle can't restore the foreign items next run.
-            DevionGames.InventorySystem.InventoryManager.Save();
-            UnityEngine.Debug.Log($"<color=green>[StarterEquipment] Purged {foreign.Count} foreign inventory item(s) and saved.</color>");
         }
 
         // Picks the smallest/lowest-tier flask of a type, preferring names hinting at a minor tier.
@@ -494,36 +365,9 @@ namespace STG.CurveDash
 
         private void HelperAddStarterItemToInventory(ItemData itemData)
         {
-            if (itemData == null || DevionGames.InventorySystem.InventoryManager.Database == null) return;
-
-            var devionAdapter = itemData.DevionAdapter;
-            if (devionAdapter == null)
-            {
-                string targetName = itemData.name + "_Adapter";
-                foreach (var dbItem in DevionGames.InventorySystem.InventoryManager.Database.items)
-                {
-                    if (dbItem != null && dbItem.name == targetName)
-                    {
-                        devionAdapter = dbItem;
-                        itemData.DevionAdapter = dbItem;
-                        break;
-                    }
-                }
-            }
-
-            if (devionAdapter != null)
-            {
-                var devionInstance = DevionGames.InventorySystem.InventoryManager.CreateInstance(devionAdapter);
-                if (devionInstance != null)
-                {
-                    if (devionInstance is CurveDashEquipmentAdapter equipAdapter)
-                    {
-                        equipAdapter.SyncData();
-                    }
-                    bool added = DevionGames.InventorySystem.ItemContainer.AddItem("Inventory", devionInstance);
-                    UnityEngine.Debug.Log($"<color=lime>[StarterEquipment] Extra starter item '{itemData.name}' added to Inventory bag: {added}</color>");
-                }
-            }
+            if (itemData == null) return;
+            bool added = inventory.AddNew(itemData) != null;
+            UnityEngine.Debug.Log($"<color=lime>[StarterEquipment] Starter item '{itemData.name}' added to bag: {added}</color>");
         }
 
         private List<T> GetAllItemsOfType<T>() where T : ItemData
@@ -785,19 +629,6 @@ namespace STG.CurveDash
             }
             else if (playerPool.Has(entity))
             {
-                var handler = view.GetComponent<DevionGames.StatSystem.StatsHandler>();
-                if (handler != null && DevionGames.StatSystem.StatsManager.current != null)
-                {
-                    var field = typeof(DevionGames.StatSystem.StatsManager).GetField("m_StatsHandler", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    if (field != null)
-                    {
-                        var list = field.GetValue(DevionGames.StatSystem.StatsManager.current) as List<DevionGames.StatSystem.StatsHandler>;
-                        if (list != null)
-                        {
-                            list.Remove(handler);
-                        }
-                    }
-                }
                 Object.Destroy(view);
             }
             

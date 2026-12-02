@@ -16,7 +16,7 @@ MonoBehaviour:
   - Name: Tile 1
     Price: 0
     Prefab:
-      m_AssetGUID: 46a039e7efe6cb94c9cbe88de9cbc13c
+      m_AssetGUID: 365093ffc21667f42a5b5b1b11204a25
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 
@@ -31,7 +31,7 @@ MonoBehaviour:
   - Name: Tile 2
     Price: 0
     Prefab:
-      m_AssetGUID: 4e7c93612d09afe4e80d3ec6dc099f01
+      m_AssetGUID: e7605b8b92686eb4893e3ddbbdecd8cb
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 
@@ -46,7 +46,7 @@ MonoBehaviour:
   - Name: Tile 3
     Price: 0
     Prefab:
-      m_AssetGUID: 68ea075391a80074ea837c3dadd9a0b4
+      m_AssetGUID: b50cea0c0795b664f92360f8ebb16cda
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 
@@ -61,7 +61,7 @@ MonoBehaviour:
   - Name: Tile 4
     Price: 0
     Prefab:
-      m_AssetGUID: 78daa958001d3e7439365f42c0af0202
+      m_AssetGUID: 0bf06fc1f397d0d4a8dd9273973712e4
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 
@@ -76,7 +76,7 @@ MonoBehaviour:
   - Name: Tile 5
     Price: 0
     Prefab:
-      m_AssetGUID: 90b868c14a83bb44c96db0978ba0e9d9
+      m_AssetGUID: a7fdd78ad9e07b74387838c8aa355570
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 
@@ -91,7 +91,7 @@ MonoBehaviour:
   - Name: Tile 6
     Price: 0
     Prefab:
-      m_AssetGUID: d13a52f99e250784d95a5794dba8372b
+      m_AssetGUID: a75ad94577d9dc441aa4ae2fef082924
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 
@@ -106,7 +106,7 @@ MonoBehaviour:
   - Name: Tile 7
     Price: 0
     Prefab:
-      m_AssetGUID: 49c8b6d1e7bbec14c9730cc1074e2fe9
+      m_AssetGUID: 4cd46cc9e3857b940897a0d5b85d2bb9
       m_SubObjectName: 
       m_SubObjectType: 
       m_SubObjectGUID: 

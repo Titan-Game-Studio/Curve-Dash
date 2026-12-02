@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: e8eff879971211846a35e6540a8d0dfe
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/Grid/GridBag.prefab
+  uploadId: 1014152

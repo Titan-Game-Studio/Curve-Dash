@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 96467c5e68c0bcb4bbb6d55504a5a634
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/04-Backpack (Backpack Battles)/Items/Backpack_LeatherArmor.asset
+  uploadId: 1014152

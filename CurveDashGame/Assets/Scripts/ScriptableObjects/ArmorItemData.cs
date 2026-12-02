@@ -13,7 +13,11 @@ namespace STG.CurveDash
         Amulet,
         Ring1,
         Ring2,
-        Belt
+        Belt,
+        // Belt flask slots (appended so existing serialized enum values keep their meaning).
+        Flask1,
+        Flask2,
+        Flask3
     }
 
     [CreateAssetMenu(fileName = "New Armor", menuName = "Curve-Dash/Items/Armor Data")]

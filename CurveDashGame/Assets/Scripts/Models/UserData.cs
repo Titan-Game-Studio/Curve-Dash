@@ -32,6 +32,12 @@ namespace STG.CurveDash
 
         public long LastUpdated;
 
+        // Bag + equipment (GDS inventory). Replaces the Devion InventoryManager save; old Devion saves are ignored.
+        public STG.CurveDash.Inventory.InventorySaveData Inventory = new STG.CurveDash.Inventory.InventorySaveData();
+
+        // Player-owned stat BaseValues (Free Points, allocated Strength/Dexterity/Intelligence).
+        public System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry> CharacterStats = new System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry>();
+
         // Gem level progression (ability.name → level + XP)
         public System.Collections.Generic.List<GemProgressEntry> GemProgress = new System.Collections.Generic.List<GemProgressEntry>();
     }

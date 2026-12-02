@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: da1e67ca313cb704a9cfeb5a9d404144
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/SO/Grid/Shapes/Rect1x1.asset
+  uploadId: 1014152

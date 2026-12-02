@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 2d0a26ff8499c454887cdb6bec610455
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Demos/02-Arpg (Diablo)/UGUI/Arpg_Window.prefab
+  uploadId: 1014152

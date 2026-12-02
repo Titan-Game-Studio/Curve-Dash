@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: cd7762e8dbc96ef4b84bff3e33c063cd
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/04-Grid/03-IrregularGridShape (Disabled slots)/IrregularShape_6x6.asset
+  uploadId: 1014152

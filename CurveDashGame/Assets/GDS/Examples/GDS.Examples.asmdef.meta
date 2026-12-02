@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 135aba123b53f5147b04788d4e89cc8d
+AssemblyDefinitionImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/GDS.Examples.asmdef
+  uploadId: 1014152

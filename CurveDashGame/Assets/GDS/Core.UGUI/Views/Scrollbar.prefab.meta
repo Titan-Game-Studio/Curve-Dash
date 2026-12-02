@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 8a77ade790809d9478c60a0f7c9cf4c6
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/Scrollbar.prefab
+  uploadId: 1014152

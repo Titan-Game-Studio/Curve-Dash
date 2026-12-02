@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: a8c32a9a08c663a43aae97cf46de319d
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Examples/01-Beginner/05-CustomTooltip/UGUI/readme.md
+  uploadId: 1014152

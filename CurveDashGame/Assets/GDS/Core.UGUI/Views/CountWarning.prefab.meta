@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 1d25859fec16b3e41914c154761a5310
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core.UGUI/Views/CountWarning.prefab
+  uploadId: 1014152

@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 6e2b382172145f349a881a13de3bb0f2
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Common/Prefabs/Ground.prefab
+  uploadId: 1014152

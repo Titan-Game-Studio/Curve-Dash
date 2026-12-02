@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: d076ebf5c3af5e24fadbcb84279a546e
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 319294
+  packageName: Inventory Framework PRO
+  packageVersion: 3.1
+  assetPath: Assets/GDS/Core/Inventory/Grid/Shape.cs
+  uploadId: 1014152

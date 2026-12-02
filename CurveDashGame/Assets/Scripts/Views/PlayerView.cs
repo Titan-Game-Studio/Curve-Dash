@@ -40,7 +40,7 @@ namespace STG.CurveDash
         // otherwise create a brand-new instance and drop everything socketed at runtime. Caching by the
         // item's Devion adapter keeps its socketed gems (DynamicAbilities) and rolled stats intact
         // across swaps, so previously-linked gems are never lost.
-        private readonly Dictionary<CurveDashEquipmentAdapter, WeaponInstance> _weaponInstanceCache = new Dictionary<CurveDashEquipmentAdapter, WeaponInstance>();
+        private readonly Dictionary<Inventory.CurveDashItem, WeaponInstance> _weaponInstanceCache = new Dictionary<Inventory.CurveDashItem, WeaponInstance>();
 
         // Auto-socketing "testing" skill/support gems into empty weapons was a dev convenience, but it
         // fights the real gem flow: it re-seeds gems every equip and churns against the gems the player
@@ -154,13 +154,14 @@ namespace STG.CurveDash
         public float AttackSpeed { get; set; } = 1f;
 
         [Inject] private BeltFlaskService _beltFlaskService;
+        [Inject] private Inventory.PlayerInventoryService _inventory;
         private SmartEquipService _smartEquipService;
 
         private void EnsureSmartEquipService()
         {
             if (_smartEquipService == null)
             {
-                _smartEquipService = new SmartEquipService(new EquipmentResolver(), new PlayerInventoryScanner(_assetManager));
+                _smartEquipService = new SmartEquipService(new EquipmentResolver(), new PlayerInventoryScanner(_inventory));
             }
         }
 
@@ -177,8 +178,12 @@ namespace STG.CurveDash
             _rangeVisualizer.SetColor(Color.cyan);
             UpdateRangeVisualizer();
 
-            SyncEquipmentContainerListeners();
-            StartCoroutine(SyncCharacterInfoStatsDelayed());
+            if (_inventory != null)
+            {
+                _inventory.EquipmentChanged += OnInventoryEquipmentChanged;
+                _inventory.Reloaded += RebuildFromEquipment;
+            }
+            StartCoroutine(InitialEquipmentSync());
 
             // Re-apply flask sheet buffs whenever the active-buff set changes (flask activates/expires/(un)equips).
             if (_beltFlaskService != null)
@@ -189,178 +194,57 @@ namespace STG.CurveDash
 #endif
         }
 
-        // Waits two frames so Devion's StatsHandler has fully initialized, then rebuilds
-        // EquippedItems from the Equipment container (Devion restores saved items silently
-        // without firing OnAddItem, so we must scan slots manually on startup).
-        private System.Collections.IEnumerator SyncCharacterInfoStatsDelayed()
+        // Waits a frame so the inventory has restored its save, then mirrors the worn equipment onto the character.
+        private System.Collections.IEnumerator InitialEquipmentSync()
         {
             yield return null;
-            yield return null;
-            SyncEquipmentContainerListeners();
-            DumpEquipmentSlots();
-            RebuildEquippedItemsFromContainer();
-            if (_equipmentContainer != null)
-                foreach (var s in _equipmentContainer.Slots) s.Repaint();
-            SyncCharacterInfoStats();
+            RebuildFromEquipment();
         }
 
-        private void DumpEquipmentSlots()
+        /// <summary>
+        /// Rebuilds every equipment-derived runtime state (hands, weapon instance, armor sockets, belt/flasks,
+        /// modular armor meshes, character sheet) from the inventory's equipment slots.
+        /// </summary>
+        private void RebuildFromEquipment()
         {
-            if (_equipmentContainer == null) { Debug.LogWarning("[SLOT-DUMP] _equipmentContainer is null!"); return; }
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"[SLOT-DUMP] Equipment container has {_equipmentContainer.Slots.Count} slots:");
-            foreach (var s in _equipmentContainer.Slots)
-            {
-                int compCount = s.GetComponents<DevionGames.InventorySystem.Restrictions.EquipmentRegion>().Length;
-                int listCount = s.restrictions.Count;
-                sb.Append($"  [{s.Index}] GO='{s.gameObject.name}' | GetComponents={compCount} | restrictions.Count={listCount}");
-                foreach (var r in s.restrictions)
-                {
-                    if (r is DevionGames.InventorySystem.Restrictions.EquipmentRegion er)
-                        sb.Append($" → region='{er.region?.Name ?? "null"}'");
-                }
-                sb.AppendLine();
-            }
-            Debug.Log(sb.ToString());
-        }
-
-        // Waits one frame, repaints all equipment slots (icon refresh), then syncs stats.
-        // Icon repaint is needed because SyncData() updates adapter.Icon synchronously, but
-        // equipment slots that were mirror-set (two-handed) may not have auto-repainted yet.
-        // Stats sync is delayed one frame because ReplaceItem sets slot.ObservedItem BEFORE
-        // firing NotifyAddItem, so the slot IS populated during the callback — but RepeatSaving
-        // events can fire mid-frame and corrupt CurrentWeaponInstance; the 1-frame delay lets
-        // all same-frame Devion events settle before we scan slots.
-        private System.Collections.IEnumerator SyncEquipmentNextFrame()
-        {
-            int startFrame = Time.frameCount;
-            yield return null;
-            Debug.Log($"<color=lime>[DIAG][F{Time.frameCount}] SyncEquipmentNextFrame running (started F{startFrame}) | _left='{_leftHandItem?.name ?? "null"}' _right='{_rightHandItem?.name ?? "null"}'</color>");
-            if (_equipmentContainer != null)
-                foreach (var s in _equipmentContainer.Slots) s.Repaint();
-            SyncCharacterInfoStats();
-            // Keep the Actionbar in step with whatever active gems are now socketed (equip/unequip).
-            SyncActionbarToSockets();
-        }
-
-        private void RebuildEquippedItemsFromContainer()
-        {
-            if (_equipmentContainer == null)
-            {
-                Debug.LogWarning("[PlayerView] RebuildEquippedItemsFromContainer: _equipmentContainer is null, skipping.");
-                return;
-            }
+            if (_inventory == null) return;
 
             _dataManager?.UserData?.EquippedItems?.Clear();
+            _armorRuntimeSockets.Clear();
             CurrentWeaponInstance = null;
+            _currentWeaponItem = null;
+            _beltFlaskService?.SetBelt(null);
+            _beltFlaskService?.ClearEquipmentFlasks();
 
-            for (int i = 0; i < _equipmentContainer.Slots.Count; i++)
-            {
-                var s = _equipmentContainer.Slots[i];
-                if (s.IsEmpty || s.ObservedItem == null) continue;
+            foreach (var (slot, item) in _inventory.EquippedItems)
+                ApplySlot(slot, null, item);
 
-                if (s.ObservedItem is CurveDashEquipmentAdapter adapter && adapter.OriginalEquipmentData != null)
-                {
-                    if (adapter.OriginalEquipmentData is ArmorItemData armor)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[armor.Slot] = armor.name;
-                        EnsureArmorSlotEntry(armor.Slot);
-                        // Restore gems socketed in a previous session (persisted on the adapter).
-                        RestoreArmorSockets(armor.Slot, adapter);
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found armor '{armor.name}' defense={armor.Defense} in slot {i}</color>");
-                    }
-                    else if (adapter.OriginalEquipmentData is BeltItemData belt)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[EquipmentSlot.Belt] = belt.name;
-                        _beltFlaskService.SetBelt(belt);
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found belt '{belt.name}' in slot {i}</color>");
-                    }
-                    else if (adapter.OriginalEquipmentData is AmuletItemData amulet)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[EquipmentSlot.Amulet] = amulet.name;
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found amulet '{amulet.name}' in slot {i}</color>");
-                    }
-                    else if (adapter.OriginalEquipmentData is RingItemData ring)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[ring.Slot] = ring.name;
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found ring '{ring.name}' slot={ring.Slot} in slot {i}</color>");
-                    }
-                    else if (adapter.OriginalEquipmentData is WeaponData weaponBase && CurrentWeaponInstance == null)
-                    {
-                        var instance = BuildWeaponInstance(adapter, weaponBase);
-                        if (AutoSocketTestingGems && instance.DynamicAbilities.Count == 0)
-                            ItemPickupSystem.AutoLinkTestingAbilities(instance, weaponBase, _assetManager?.MasterItemCatalog);
-                        CurrentWeaponInstance = instance;
-                        adapter.SyncAffixes(instance.Affixes);
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found weapon '{weaponBase.name}' minDmg={instance.FinalMinDamage} maxDmg={instance.FinalMaxDamage} in slot {i}</color>");
-
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[EquipmentSlot.MainHand] = weaponBase.name;
-
-                        // FIX: Call Equip to register the weapon in hands and spawn its visuals/animator!
-                        Equip(weaponBase);
-                    }
-                    else if (adapter.OriginalEquipmentData is OffHandData offhand)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[EquipmentSlot.OffHand] = offhand.name;
-
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found offhand '{offhand.name}' in slot {i}</color>");
-                        Equip(offhand);
-                    }
-                    else if (adapter.OriginalEquipmentData is FlaskItemData flask)
-                    {
-                        // Devion restores equipped flasks silently (no OnAddItem), so register them with the
-                        // flask service here on load — otherwise the flask never auto-uses until the player
-                        // manually re-equips it (which is what fires OnDevionEquipmentAdded → AddEquipmentFlask).
-                        _beltFlaskService.AddEquipmentFlask(flask);
-                        ResetFlaskRegionToAll(adapter);
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: found flask '{flask.name}' in slot {i}</color>");
-                    }
-                    else
-                    {
-                        Debug.Log($"<color=cyan>[PlayerView] Rebuild: slot {i} has '{adapter.OriginalEquipmentData.GetType().Name}' (not armor/weapon, skipped)</color>");
-                    }
-                }
-            }
-
-            int armorCount = _dataManager?.UserData?.EquippedItems?.Count ?? 0;
-            Debug.Log($"<color=cyan>[PlayerView] RebuildEquippedItemsFromContainer done: {armorCount} armor piece(s), weapon={CurrentWeaponInstance?.BaseData?.name ?? "none"}</color>");
-
-            // Make the restored armor/belt visible on the character now (if the model is already loaded).
-            // If the model loads later, OnVisualLoaded re-applies these from the same EquippedItems data.
+            RebuildHands();
             ApplyEquippedArmorVisuals();
-
-            // After load, the Actionbar must reflect the gems restored onto the equipped items.
-            SyncActionbarToSockets();
+            ScheduleEquipmentSync();
+            Debug.Log($"<color=cyan>[PlayerView] RebuildFromEquipment: weapon={CurrentWeaponInstance?.BaseData?.name ?? "none"}, items={_dataManager?.UserData?.EquippedItems?.Count ?? 0}</color>");
         }
 
-        // Re-applies the modular armor/belt meshes for whatever is in UserData.EquippedItems. Safe to call
-        // both after a save-rebuild and from OnVisualLoaded — SetPartByName is idempotent, and a null model
-        // simply no-ops until OnVisualLoaded runs. Weapons are handled by their own Equip() calls.
+        // Re-applies the modular armor/belt meshes for whatever is equipped. Idempotent; a null model no-ops
+        // until OnVisualLoaded runs (which calls this again).
         private void ApplyEquippedArmorVisuals()
         {
-            if (_modularView == null) return;
-            if (_dataManager?.UserData?.EquippedItems == null || _assetManager == null) return;
+            if (_modularView == null || _inventory == null) return;
 
-            foreach (var kvp in _dataManager.UserData.EquippedItems)
+            foreach (var slot in new[] { EquipmentSlot.Head, EquipmentSlot.Body, EquipmentSlot.Hands, EquipmentSlot.Feet })
             {
-                var item = _assetManager.GetItem(kvp.Value);
-                if (item is ArmorItemData armor)
-                {
+                if (_inventory.GetEquipped(slot)?.Data is ArmorItemData armor)
                     _modularView.SetPartByName(armor.Slot, armor.MeshPartName, armor.ModularPartIndex);
-                }
-                else if (item is BeltItemData belt)
-                {
-                    _modularView.SetPartByName(EquipmentSlot.Belt, belt.MeshPartName, belt.ModularPartIndex);
-                    _beltFlaskService.SetBelt(belt);
-                }
+                else
+                    _modularView.SetPart(slot, -1);
             }
+
+            if (_inventory.GetEquipped(EquipmentSlot.Belt)?.Data is BeltItemData belt)
+                _modularView.SetPartByName(EquipmentSlot.Belt, belt.MeshPartName, belt.ModularPartIndex);
+            else
+                _modularView.SetPart(EquipmentSlot.Belt, -1);
         }
+
 
 #if UNITY_EDITOR
         // Waits one frame for Devion to finish loading saved equipment, then auto-sockets
@@ -377,399 +261,133 @@ namespace STG.CurveDash
         }
 #endif
 
-        private DevionGames.InventorySystem.ItemContainer _equipmentContainer;
-        private DevionGames.InventorySystem.ItemContainer _inventoryContainerRef;
-        private bool _isUpdatingEquipment = false;
-        // Items being manually returned to Inventory by ReturnDisplacedToInventory — skip ReturnItemToInventoryIfNeeded for these
-        private readonly HashSet<string> _suppressedReturnItems = new HashSet<string>();
+        // The equipped item that owns CurrentWeaponInstance (main-hand weapon).
+        private Inventory.CurveDashItem _currentWeaponItem;
+        private bool _equipmentSyncPending;
 
-        // Tracks a one-handed weapon removed from MainHand in the current frame.
-        // If the NEXT event is OnAddItem(another sword), we set up dual wield instead of returning to inventory.
-        private EquippableData _pendingDualWieldData = null;
-        private DevionGames.InventorySystem.Item _pendingDualWieldDevionItem = null;
-
-        private void SyncEquipmentContainerListeners()
+        private void OnInventoryEquipmentChanged(EquipmentSlot slot, Inventory.CurveDashItem previous, Inventory.CurveDashItem current)
         {
-            try
-            {
-                if (_equipmentContainer == null)
-                {
-                    _equipmentContainer = DevionGames.UIWidgets.WidgetUtility.Find<DevionGames.InventorySystem.ItemContainer>("Equipment");
-                    if (_equipmentContainer == null)
-                    {
-                        var allContainers = UnityEngine.Object.FindObjectsByType<DevionGames.InventorySystem.ItemContainer>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None);
-                        foreach (var c in allContainers)
-                        {
-                            if (c != null && c.Name == "Equipment")
-                            {
-                                _equipmentContainer = c;
-                                break;
-                            }
-                        }
-                    }
+            if (this == null || gameObject == null) return;
 
-                    if (_equipmentContainer != null)
-                    {
-                        _equipmentContainer.OnAddItem += OnDevionEquipmentAdded;
-                        _equipmentContainer.OnRemoveItem += OnDevionEquipmentRemoved;
-                        Debug.Log("<color=green>[PlayerView] Successfully subscribed to Devion Equipment container events.</color>");
-                    }
-                }
+            ApplySlot(slot, previous, current);
 
-                if (_inventoryContainerRef == null)
-                {
-                    _inventoryContainerRef = DevionGames.UIWidgets.WidgetUtility.Find<DevionGames.InventorySystem.ItemContainer>("Inventory");
-                    if (_inventoryContainerRef != null)
-                    {
-                        _inventoryContainerRef.OnTryUseItem += OnInventoryTryUseItem;
-                        Debug.Log("<color=green>[PlayerView] Successfully located Devion Inventory container.</color>");
-                    }
-                }
-            }
-            catch (Exception ex)
+            // Smart partner equip: a freshly equipped bow grabs arrows from the bag if the off-hand is free.
+            if (slot == EquipmentSlot.MainHand && current?.Data is BowData && _inventory.GetEquipped(EquipmentSlot.OffHand) == null)
             {
-                Debug.LogWarning($"[PlayerView] Could not subscribe to Devion container events: {ex.Message}");
+                var arrow = _inventory.FindFirstItem(i => i.Data is OffHandData o && o.SubType == OffHandType.Arrow);
+                if (arrow != null) _inventory.Equip(arrow, EquipmentSlot.OffHand);
             }
+
+            RebuildHands();
+            ScheduleEquipmentSync();
         }
 
-        // Waits one frame, then returns the item to Inventory only if Devion didn't already handle it.
-        // Devion's ItemSlot.Use() calls Container.AddItem(oldItem) BEFORE firing Equipment.OnRemoveItem,
-        // so by the time this coroutine runs (next frame), Devion's swap is already complete.
-        // We check the Inventory slots directly to avoid creating a duplicate.
-        private System.Collections.IEnumerator ReturnItemToInventoryIfNeeded(DevionGames.InventorySystem.Item item)
+        /// <summary>Applies the runtime side effects of one slot changing from <paramref name="previous"/> to <paramref name="current"/>.</summary>
+        private void ApplySlot(EquipmentSlot slot, Inventory.CurveDashItem previous, Inventory.CurveDashItem current)
         {
-            yield return null; // let Devion complete its swap in the same frame
+            var equipped = _dataManager?.UserData?.EquippedItems;
 
-            if (item == null || this == null || !gameObject.activeInHierarchy) yield break;
-
-            try
+            // --- tear down the previous item (keep its sockets on the item, PoE-style) ---
+            if (previous?.Data != null)
             {
-                // If Devion already returned the item to Inventory (swap path), skip to avoid duplicate.
-                if (_inventoryContainerRef != null)
+                SaveSocketsToItem(slot, previous);
+                switch (previous.Data)
                 {
-                    for (int i = 0; i < _inventoryContainerRef.Slots.Count; i++)
-                    {
-                        var s = _inventoryContainerRef.Slots[i];
-                        if (!s.IsEmpty && s.ObservedItem != null && s.ObservedItem.name == item.name)
-                        {
-                            Debug.Log($"[PlayerView] '{item.Name}' already in Inventory (Devion swap) – no duplicate created.");
-                            yield break;
-                        }
-                    }
-                }
-
-                // Item not in Inventory — find database template and add it back.
-                DevionGames.InventorySystem.Item template = null;
-                if (DevionGames.InventorySystem.InventoryManager.Database != null)
-                {
-                    foreach (var dbItem in DevionGames.InventorySystem.InventoryManager.Database.items)
-                    {
-                        if (dbItem != null && dbItem.name == item.name)
-                        {
-                            template = dbItem;
-                            break;
-                        }
-                    }
-                }
-                if (template == null) template = item;
-
-                var instance = DevionGames.InventorySystem.InventoryManager.CreateInstance(template);
-                if (instance != null)
-                {
-                    bool added = DevionGames.InventorySystem.ItemContainer.AddItem("Inventory", instance);
-                    Debug.Log($"<color=cyan>[PlayerView] Returned '{item.Name}' to Inventory (added={added}).</color>");
-                }
-                else
-                {
-                    Debug.LogWarning($"[PlayerView] CreateInstance returned null for '{item.Name}' – item may be lost.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning($"[PlayerView] Failed to return '{item?.Name}': {ex.Message}");
-            }
-        }
-
-        private DevionGames.InventorySystem.Slot GetSlotByRegionName(string regionName)
-        {
-            if (_equipmentContainer == null) return null;
-
-            foreach (var slot in _equipmentContainer.Slots)
-            {
-                // Method A: same GO (Devion's GetRequiredSlots approach)
-                var comps = slot.GetComponents<DevionGames.InventorySystem.Restrictions.EquipmentRegion>();
-                foreach (var c in comps)
-                {
-                    if (c.region != null && c.region.Name.IndexOf(regionName, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                        return slot;
-                }
-
-                // Method B: restriction is on a parent GO (common Devion scene structure)
-                var parentComps = slot.GetComponentsInParent<DevionGames.InventorySystem.Restrictions.EquipmentRegion>(true);
-                foreach (var c in parentComps)
-                {
-                    if (c.region != null && c.region.Name.IndexOf(regionName, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                        return slot;
-                }
-
-                // Method C: container-level restrictions list
-                foreach (var r in slot.restrictions)
-                {
-                    if (r is DevionGames.InventorySystem.Restrictions.EquipmentRegion er
-                        && er.region != null
-                        && er.region.Name.IndexOf(regionName, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                        return slot;
-                }
-
-                // Method D: slot GO name itself contains the regionName keyword (e.g. GO named "Right Hand", "Left Hand")
-                if (slot.gameObject.name.IndexOf(regionName, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    return slot;
-            }
-
-            Debug.LogWarning($"[PlayerView] GetSlotByRegionName('{regionName}'): not found via any method. Container has {_equipmentContainer.Slots.Count} slots. Run game and check [SLOT-DUMP] log.");
-            return null;
-        }
-
-        private void OnDevionEquipmentAdded(DevionGames.InventorySystem.Item item, DevionGames.InventorySystem.Slot slot)
-        {
-            if (this == null || gameObject == null || !gameObject.activeInHierarchy) return;
-            if (_isUpdatingEquipment) return;
-
-            _isUpdatingEquipment = true;
-            try
-            {
-                if (item is CurveDashEquipmentAdapter adapter && adapter.OriginalEquipmentData != null)
-                {
-                    adapter.SyncData();
-                    if (slot != null) slot.Repaint();
-
-                    // Repaint ALL equipment container slots để tránh icon không update khi trang bị vào "Second Set"
-                    var allContainers = UnityEngine.Object.FindObjectsByType<DevionGames.InventorySystem.ItemContainer>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None);
-                    foreach (var container in allContainers)
-                    {
-                        if (container != null && (container.Name == "Equipment" || container.Name == "Second Set"))
-                        {
-                            foreach (var s in container.Slots)
-                            {
-                                if (s != null) s.Repaint();
-                            }
-                        }
-                    }
-
-                    var itemData = adapter.OriginalEquipmentData;
-
-                    if (itemData is ArmorItemData armor)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                        {
-                            _dataManager.UserData.EquippedItems[armor.Slot] = armor.name;
-                        }
-                        EnsureArmorSlotEntry(armor.Slot);
-                        // Restore this piece's previously-socketed gems (persisted on the adapter)
-                        // so swapping armor in and out keeps its gems.
-                        RestoreArmorSockets(armor.Slot, adapter);
-                        if (_modularView != null)
-                        {
-                            _modularView.SetPartByName(armor.Slot, armor.MeshPartName, armor.ModularPartIndex);
-                        }
-                    }
-                    else if (itemData is BeltItemData belt)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[EquipmentSlot.Belt] = belt.name;
-                        if (_modularView != null)
-                            _modularView.SetPartByName(EquipmentSlot.Belt, belt.MeshPartName, belt.ModularPartIndex);
-                        _beltFlaskService.SetBelt(belt);
-                        // Check for flask equipment items and populate belt's flask slots
-                        UpdateBeltFlasksFromEquipment();
-                    }
-                    else if (itemData is AmuletItemData amulet)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[EquipmentSlot.Amulet] = amulet.name;
-                    }
-                    else if (itemData is RingItemData ring)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                            _dataManager.UserData.EquippedItems[ring.Slot] = ring.name;
-                    }
-                    else if (itemData is FlaskItemData flask)
-                    {
-                        _beltFlaskService.AddEquipmentFlask(flask);
-                        ResetFlaskRegionToAll(adapter);
-                    }
-                    else if (itemData is EquippableData equippable)
-                    {
-                        if (equippable is WeaponData weaponBase)
-                        {
-                            var instance = BuildWeaponInstance(adapter, weaponBase);
-                            if (AutoSocketTestingGems && instance.DynamicAbilities.Count == 0)
-                                ItemPickupSystem.AutoLinkTestingAbilities(instance, weaponBase, _assetManager?.MasterItemCatalog);
-                            this.CurrentWeaponInstance = instance;
-
-                            // Update adapter properties so Devion item UI reflects affix values.
-                            // Stats are pushed to StatsHandler later via SyncCharacterInfoStats.
-                            adapter.SyncAffixes(instance.Affixes);
-
-                            if (_dataManager?.UserData?.EquippedItems != null)
-                            {
-                                _dataManager.UserData.EquippedItems[EquipmentSlot.MainHand] = weaponBase.name;
-                            }
-                        }
-                        else if (equippable is OffHandData offhand)
-                        {
-                            if (_dataManager?.UserData?.EquippedItems != null)
-                            {
-                                _dataManager.UserData.EquippedItems[EquipmentSlot.OffHand] = offhand.name;
-                            }
-                        }
-
-                        // Dual wield: kiếm mới thay kiếm cũ ở MainHand → giữ kiếm cũ ở OffHand
-                        bool setupDualWield = equippable is OneHandedWeaponData
-                            && _pendingDualWieldData != null
-                            && _pendingDualWieldData != equippable;
-
-                        Equip(equippable); // sets _rightHandItem = new sword, _leftHandItem per normal rules
-
-                        // If SmartEquip rejected the item (e.g. Arrow without Bow), revert and return to Inventory.
-                        bool equipAccepted = (_leftHandItem == equippable || _rightHandItem == equippable);
-                        if (!equipAccepted)
-                        {
-                            if (equippable is WeaponData)
-                            {
-                                this.CurrentWeaponInstance = null;
-                                _dataManager?.UserData?.EquippedItems?.Remove(EquipmentSlot.MainHand);
-                            }
-                            else if (equippable is OffHandData)
-                            {
-                                _dataManager?.UserData?.EquippedItems?.Remove(EquipmentSlot.OffHand);
-                            }
-                            _pendingDualWieldData = null;
-                            _pendingDualWieldDevionItem = null;
-                            StartCoroutine(ReturnDisplacedToInventory(new List<EquippableData> { equippable }));
-                            return;
-                        }
-
-                        if (setupDualWield)
-                        {
-                            _leftHandItem = _pendingDualWieldData;
-                            PlaceDualWieldInOffHand(_pendingDualWieldDevionItem);
-                            Debug.Log($"<color=magenta>[PlayerView] Dual wield: L='{_leftHandItem?.name}' R='{_rightHandItem?.name}'</color>");
-                        }
-
-                        // Pending was consumed (dual wield) or new item is not a sword → clear either way
-                        _pendingDualWieldData = null;
-                        _pendingDualWieldDevionItem = null;
-                    }
-
-                    StartCoroutine(SyncEquipmentNextFrame());
-                }
-            }
-            finally
-            {
-                _isUpdatingEquipment = false;
-            }
-        }
-
-        private void OnDevionEquipmentRemoved(DevionGames.InventorySystem.Item item, int amount, DevionGames.InventorySystem.Slot slot)
-        {
-            if (this == null || gameObject == null || !gameObject.activeInHierarchy) return;
-            if (_isUpdatingEquipment) return;
-            // ReturnDisplacedToInventory is already handling this item — skip to avoid duplicate return
-            if (item != null && _suppressedReturnItems.Contains(item.name)) return;
-
-            _isUpdatingEquipment = true;
-            try
-            {
-                if (item is CurveDashEquipmentAdapter adapter && adapter.OriginalEquipmentData != null)
-                {
-                    var itemData = adapter.OriginalEquipmentData;
-
-                    if (itemData is ArmorItemData armor)
-                    {
-                        if (_dataManager?.UserData?.EquippedItems != null)
-                        {
-                            _dataManager.UserData.EquippedItems.Remove(armor.Slot);
-                        }
-                        // Pop this piece's socketed gems back to the bag, then clear its sockets so they
-                        // aren't restored again on re-equip.
-                        if (_armorRuntimeSockets.TryGetValue(armor.Slot, out var armorGems))
-                            ReturnSocketedGemsToInventory(armorGems);
+                    case ArmorItemData armor:
                         _armorRuntimeSockets.Remove(armor.Slot);
-                        adapter.SocketedGemAbilityNames?.Clear();
-                        if (_modularView != null)
-                        {
-                            _modularView.SetPart(armor.Slot, -1);
-                        }
-                    }
-                    else if (itemData is BeltItemData)
-                    {
-                        _dataManager?.UserData?.EquippedItems?.Remove(EquipmentSlot.Belt);
-                        if (_modularView != null)
-                            _modularView.SetPart(EquipmentSlot.Belt, -1);
+                        if (_modularView != null) _modularView.SetPart(armor.Slot, -1);
+                        break;
+                    case BeltItemData _:
+                        if (_modularView != null) _modularView.SetPart(EquipmentSlot.Belt, -1);
                         _beltFlaskService.SetBelt(null);
-                    }
-                    else if (itemData is AmuletItemData)
-                    {
-                        _dataManager?.UserData?.EquippedItems?.Remove(EquipmentSlot.Amulet);
-                    }
-                    else if (itemData is RingItemData ring)
-                    {
-                        _dataManager?.UserData?.EquippedItems?.Remove(ring.Slot);
-                    }
-                    else if (itemData is FlaskItemData removedFlask)
-                    {
-                        _beltFlaskService.RemoveEquipmentFlask(removedFlask);
-                    }
-                    else if (itemData is EquippableData equippable)
-                    {
-                        if (equippable is WeaponData)
-                        {
-                            // Pop the removed weapon's socketed gems back to the bag, then drop its
-                            // cached instance + persisted sockets so nothing is restored on re-equip.
-                            if (_weaponInstanceCache.TryGetValue(adapter, out var removedInstance) && removedInstance != null)
-                                ReturnSocketedGemsToInventory(removedInstance.DynamicAbilities);
-                            else if (CurrentWeaponInstance != null)
-                                ReturnSocketedGemsToInventory(CurrentWeaponInstance.DynamicAbilities);
-                            _weaponInstanceCache.Remove(adapter);
-                            adapter.SocketedGemAbilityNames?.Clear();
-
-                            this.CurrentWeaponInstance = null;
-                            if (_dataManager?.UserData?.EquippedItems != null)
-                            {
-                                _dataManager.UserData.EquippedItems.Remove(EquipmentSlot.MainHand);
-                            }
-                        }
-                        else if (equippable is OffHandData)
-                        {
-                            if (_dataManager?.UserData?.EquippedItems != null)
-                            {
-                                _dataManager.UserData.EquippedItems.Remove(EquipmentSlot.OffHand);
-                            }
-                        }
-                        Unequip(equippable);
-
-                        // Store OneHandedWeapon removals — next OnAddItem may set up dual wield
-                        // instead of returning this item to inventory.
-                        if (equippable is OneHandedWeaponData)
-                        {
-                            _pendingDualWieldData = equippable;
-                            _pendingDualWieldDevionItem = item;
-                            StartCoroutine(ClearPendingDualWieldIfNotHandled(item));
-                            StartCoroutine(SyncEquipmentNextFrame());
-                            return; // skip ReturnItemToInventoryIfNeeded — coroutine handles it
-                        }
-                    }
-
-                    StartCoroutine(ReturnItemToInventoryIfNeeded(item));
-                    StartCoroutine(SyncEquipmentNextFrame());
+                        break;
+                    case FlaskItemData flask:
+                        _beltFlaskService.RemoveEquipmentFlask(flask);
+                        break;
+                    case WeaponData _ when slot == EquipmentSlot.MainHand:
+                        if (_currentWeaponItem == previous) { CurrentWeaponInstance = null; _currentWeaponItem = null; }
+                        break;
+                    case OffHandData _:
+                        _armorRuntimeSockets.Remove(EquipmentSlot.OffHand);
+                        break;
                 }
+                equipped?.Remove(slot);
             }
-            finally
+
+            // --- set up the new item ---
+            if (current?.Data == null) return;
+            if (equipped != null) equipped[slot] = current.Data.name;
+
+            switch (current.Data)
             {
-                _isUpdatingEquipment = false;
+                case ArmorItemData armor:
+                    EnsureArmorSlotEntry(armor.Slot);
+                    RestoreArmorSockets(armor.Slot, current);
+                    if (_modularView != null) _modularView.SetPartByName(armor.Slot, armor.MeshPartName, armor.ModularPartIndex);
+                    break;
+                case BeltItemData belt:
+                    if (_modularView != null) _modularView.SetPartByName(EquipmentSlot.Belt, belt.MeshPartName, belt.ModularPartIndex);
+                    _beltFlaskService.SetBelt(belt);
+                    break;
+                case FlaskItemData flask:
+                    _beltFlaskService.AddEquipmentFlask(flask);
+                    break;
+                case OffHandData _:
+                    RestoreArmorSockets(EquipmentSlot.OffHand, current);
+                    break;
+                case WeaponData weaponBase when slot == EquipmentSlot.MainHand:
+                    var instance = BuildWeaponInstance(current, weaponBase);
+                    if (AutoSocketTestingGems && instance.DynamicAbilities.Count == 0)
+                        ItemPickupSystem.AutoLinkTestingAbilities(instance, weaponBase, _assetManager?.MasterItemCatalog);
+                    CurrentWeaponInstance = instance;
+                    _currentWeaponItem = current;
+                    break;
             }
         }
+
+        /// <summary>Derives the left/right hand items from the MainHand/OffHand slots and refreshes weapon visuals.</summary>
+        private void RebuildHands()
+        {
+            var main = _inventory?.GetEquipped(EquipmentSlot.MainHand)?.Data as EquippableData;
+            var off = _inventory?.GetEquipped(EquipmentSlot.OffHand)?.Data as EquippableData;
+
+            EquippableData left = null, right = null;
+            if (main is BowData || main is TwoHandedWeaponData) left = main;
+            else if (main is OneHandedWeaponData) right = main;
+
+            if (off is OffHandData o)
+            {
+                if (o.SubType == OffHandType.Arrow) right = off;
+                else left = off;
+            }
+            else if (off is OneHandedWeaponData)
+            {
+                if (right == null) right = off; else left = off; // dual wield
+            }
+
+            _leftHandItem = left;
+            _rightHandItem = right;
+            RefreshWeaponVisuals();
+            RefreshAnimator();
+            UpdateRangeVisualizer();
+        }
+
+        // Batches stat/actionbar syncs triggered by several slot changes in one frame.
+        private void ScheduleEquipmentSync()
+        {
+            if (_equipmentSyncPending || !isActiveAndEnabled) { if (!isActiveAndEnabled) { SyncCharacterInfoStats(); SyncActionbarToSockets(); } return; }
+            _equipmentSyncPending = true;
+            StartCoroutine(EquipmentSyncNextFrame());
+        }
+
+        private System.Collections.IEnumerator EquipmentSyncNextFrame()
+        {
+            yield return null;
+            _equipmentSyncPending = false;
+            SyncCharacterInfoStats();
+            SyncActionbarToSockets();
+        }
+
 
         private void OnEnable()
         {
@@ -793,10 +411,6 @@ namespace STG.CurveDash
 
         private void Update()
         {
-            if (_equipmentContainer == null || _inventoryContainerRef == null)
-            {
-                SyncEquipmentContainerListeners();
-            }
 
             if (_damageFlashTimer > 0)
             {
@@ -876,14 +490,10 @@ namespace STG.CurveDash
 
         private void OnDestroy()
         {
-            if (_equipmentContainer != null)
+            if (_inventory != null)
             {
-                _equipmentContainer.OnAddItem -= OnDevionEquipmentAdded;
-                _equipmentContainer.OnRemoveItem -= OnDevionEquipmentRemoved;
-            }
-            if (_inventoryContainerRef != null)
-            {
-                _inventoryContainerRef.OnTryUseItem -= OnInventoryTryUseItem;
+                _inventory.EquipmentChanged -= OnInventoryEquipmentChanged;
+                _inventory.Reloaded -= RebuildFromEquipment;
             }
             if (_beltFlaskService != null)
             {
@@ -951,11 +561,11 @@ namespace STG.CurveDash
         #region SMART EQUIPMENT SYSTEM (Rule Based)
 
         /// <summary>
-        /// Builds the runtime WeaponInstance for an equipped weapon. If the Devion adapter carries
+        /// Builds the runtime WeaponInstance for an equipped weapon. If the inventory item carries
         /// affixes rolled at drop time (looted gear), those persist instead of being re-rolled;
         /// otherwise (starter/base items) it rolls fresh as before.
         /// </summary>
-        private WeaponInstance BuildWeaponInstance(CurveDashEquipmentAdapter adapter, WeaponData weaponBase)
+        private WeaponInstance BuildWeaponInstance(Inventory.CurveDashItem adapter, WeaponData weaponBase)
         {
             // Reuse the cached instance for this exact item so its runtime state — socketed gems
             // (DynamicAbilities) and rolled damage — survives equipment swaps. Without this, swapping
@@ -972,7 +582,7 @@ namespace STG.CurveDash
                 ? WeaponInstance.FromRolled(weaponBase, adapter.RolledRarity, adapter.RolledItemLevel, adapter.RolledAffixes)
                 : new WeaponInstance(weaponBase, weaponBase.Rarity);
 
-            // Restore gems socketed in a previous session (persisted on the adapter). Leaving the list
+            // Restore gems socketed in a previous session (persisted on the item). Leaving the list
             // empty when there are none lets the caller auto-seed testing gems for a brand-new weapon.
             if (adapter != null && adapter.SocketedGemAbilityNames != null && adapter.SocketedGemAbilityNames.Count > 0)
             {
@@ -992,7 +602,7 @@ namespace STG.CurveDash
 
         // Rebuilds an armor slot's runtime sockets from the gems persisted on its adapter, so a piece
         // keeps its gems when re-equipped (and across save/load).
-        private void RestoreArmorSockets(EquipmentSlot slot, CurveDashEquipmentAdapter adapter)
+        private void RestoreArmorSockets(EquipmentSlot slot, Inventory.CurveDashItem adapter)
         {
             var list = new List<AbilityData>();
             if (adapter != null && adapter.SocketedGemAbilityNames != null)
@@ -1007,77 +617,51 @@ namespace STG.CurveDash
         }
 
         /// <summary>
-        /// Writes the current runtime sockets (weapon DynamicAbilities + each armor slot) back onto
-        /// their Devion adapters and triggers a save, so socketed gems survive equipment swaps and
-        /// game restarts. Called by GemUseHandler after a gem is successfully socketed.
+        /// Writes the current runtime sockets (weapon DynamicAbilities + armor/off-hand sockets) onto the equipped
+        /// inventory items and saves, so socketed gems survive swaps and restarts.
         /// </summary>
         public void PersistSocketedGems()
         {
-            if (_equipmentContainer == null) return;
-
-            foreach (var s in _equipmentContainer.Slots)
-            {
-                if (s == null || s.IsEmpty || s.ObservedItem == null) continue;
-                if (!(s.ObservedItem is CurveDashEquipmentAdapter adapter) || adapter.OriginalEquipmentData == null) continue;
-
-                if (adapter.OriginalEquipmentData is WeaponData weaponBase)
-                {
-                    // Only the main weapon owns the runtime WeaponInstance; skip an off-hand dual-wield sword.
-                    if (CurrentWeaponInstance != null && CurrentWeaponInstance.BaseData == weaponBase)
-                        adapter.SocketedGemAbilityNames = AbilityNames(CurrentWeaponInstance.DynamicAbilities);
-                }
-                else if (adapter.OriginalEquipmentData is ArmorItemData armor)
-                {
-                    adapter.SocketedGemAbilityNames = _armorRuntimeSockets.TryGetValue(armor.Slot, out var list)
-                        ? AbilityNames(list)
-                        : new List<string>();
-                }
-            }
-
-            DevionGames.InventorySystem.InventoryManager.Save();
+            if (_inventory == null) return;
+            foreach (var (slot, item) in _inventory.EquippedItems)
+                SaveSocketsToItem(slot, item);
+            _inventory.Save();
         }
 
-        /// <summary>
-        /// Pops socketed gems back into the Inventory bag (PoE-style) so unequipping or swapping an item
-        /// never destroys its gems. Each socketed AbilityData is mapped back to its GemItemData and a
-        /// fresh Devion instance is added to the "Inventory" container. Non-gem abilities (e.g. a base
-        /// weapon skill that isn't backed by a gem item) are skipped.
-        /// </summary>
+        private void SaveSocketsToItem(EquipmentSlot slot, Inventory.CurveDashItem item)
+        {
+            if (item?.Data == null) return;
+            if (item.Data is WeaponData && slot == EquipmentSlot.MainHand)
+            {
+                if (_currentWeaponItem == item && CurrentWeaponInstance != null)
+                    item.SocketedGemAbilityNames = AbilityNames(CurrentWeaponInstance.DynamicAbilities);
+            }
+            else if (item.Data is ArmorItemData armor)
+            {
+                if (_armorRuntimeSockets.TryGetValue(armor.Slot, out var list)) item.SocketedGemAbilityNames = AbilityNames(list);
+            }
+            else if (item.Data is OffHandData)
+            {
+                if (_armorRuntimeSockets.TryGetValue(EquipmentSlot.OffHand, out var list)) item.SocketedGemAbilityNames = AbilityNames(list);
+            }
+        }
+
+        /// <summary>Puts gems back into the bag (used when a gem is unsocketed or replaced).</summary>
         private void ReturnSocketedGemsToInventory(System.Collections.Generic.IEnumerable<AbilityData> abilities)
         {
-            if (abilities == null) return;
-            var catalog = _assetManager?.MasterItemCatalog;
-            if (catalog == null || catalog.Items == null) return;
-
-            var db = DevionGames.InventorySystem.InventoryManager.Database;
-
+            if (abilities == null || _inventory == null) return;
             foreach (var ability in abilities)
             {
-                if (ability == null) continue;
-
-                // Map the socketed ability back to the gem item that carries it.
-                GemItemData gem = null;
-                foreach (var item in catalog.Items)
-                    if (item is GemItemData g && g.EmbeddedAbility == ability) { gem = g; break; }
-                if (gem == null) continue; // not a socketable gem → nothing to return
-
-                var adapter = gem.DevionAdapter;
-                if (adapter == null && db != null)
-                {
-                    string targetName = gem.name + "_Adapter";
-                    foreach (var dbItem in db.items)
-                        if (dbItem != null && dbItem.name == targetName) { adapter = dbItem; gem.DevionAdapter = dbItem; break; }
-                }
-                if (adapter == null) continue;
-
-                var instance = DevionGames.InventorySystem.InventoryManager.CreateInstance(adapter);
-                if (instance != null)
-                {
-                    DevionGames.InventorySystem.ItemContainer.AddItem("Inventory", instance);
-                    Debug.Log($"<color=cyan>[Gems] Returned gem '{gem.name}' to Inventory after unequip.</color>");
-                }
+                var gem = FindGemByAbility(ability);
+                if (gem == null) continue; // innate (non-gem) ability → nothing to return
+                if (_inventory.AddNew(gem) != null)
+                    Debug.Log($"<color=cyan>[Gems] Returned gem '{gem.name}' to the bag.</color>");
+                else
+                    Debug.LogWarning($"[Gems] Bag full — gem '{gem.name}' was lost.");
             }
         }
+
+
 
         /// <summary>
         /// Maps a socketed <see cref="AbilityData"/> back to the <see cref="GemItemData"/> that carries it,
@@ -1184,30 +768,22 @@ namespace STG.CurveDash
             return fresh;
         }
 
-        /// <summary>
-        /// Rebuilds the Actionbar so it shows exactly the active (Skill) gems currently socketed across
-        /// the equipped weapon and armor. Called on every socket change — socket, unequip (gems popped
-        /// back to the bag) and after load — so the Actionbar never drifts out of sync with the sockets.
-        /// </summary>
-        public void SyncActionbarToSockets()
+        /// <summary>Raised when the set of socketed active skills changes (drives the skill bar HUD).</summary>
+        public event Action SocketedSkillsChanged;
+
+        /// <summary>Active (non-Aura) skills socketed across the weapon and armor, in display order.</summary>
+        public List<AbilityData> GetSocketedActiveSkills()
         {
-            var actionbar = DevionGames.UIWidgets.WidgetUtility.Find<DevionGames.InventorySystem.ItemContainer>("Actionbar");
-            if (actionbar == null) return;
-
-            var db = DevionGames.InventorySystem.InventoryManager.Database;
-            if (db == null) return;
-
-            // Clear, then re-add one Actionbar entry per socketed active (non-Aura) skill.
-            DevionGames.InventorySystem.ItemContainer.RemoveItems("Actionbar");
-
             var actives = new List<AbilityData>();
             if (CurrentWeaponInstance != null) CollectActiveSkills(CurrentWeaponInstance.DynamicAbilities, actives);
             foreach (var kvp in _armorRuntimeSockets) CollectActiveSkills(kvp.Value, actives);
+            return actives;
+        }
 
-            foreach (var ability in actives)
-                AddAbilityToActionbar(ability, db);
-
-            Debug.Log($"<color=cyan>[Actionbar] Synced to {actives.Count} socketed active skill(s).</color>");
+        /// <summary>Notifies the skill bar that socketed skills changed (socket, unsocket, equip, load).</summary>
+        public void SyncActionbarToSockets()
+        {
+            SocketedSkillsChanged?.Invoke();
         }
 
         // Adds every active (non-Aura) PoE skill from a socket list into dest (no duplicates).
@@ -1219,26 +795,7 @@ namespace STG.CurveDash
                     dest.Add(ab);
         }
 
-        // Finds the Devion skill item matching an ability and drops a fresh instance into the Actionbar.
-        private void AddAbilityToActionbar(AbilityData ability, DevionGames.InventorySystem.ItemDatabase db)
-        {
-            if (ability == null || db == null) return;
-            foreach (var dbItem in db.items)
-            {
-                if (dbItem == null) continue;
-                if (dbItem.Name.IndexOf(ability.AbilityName, System.StringComparison.OrdinalIgnoreCase) >= 0
-                    || dbItem.name.IndexOf(ability.AbilityName, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    var instance = DevionGames.InventorySystem.InventoryManager.CreateInstance(dbItem);
-                    if (instance != null)
-                    {
-                        if (ability.Icon != null) instance.Icon = ability.Icon; // show the skill's own icon
-                        DevionGames.InventorySystem.ItemContainer.AddItem("Actionbar", instance);
-                    }
-                    return;
-                }
-            }
-        }
+
 
         // Resolves a saved AbilityData asset name back to the live AbilityData. Searches socketable gems
         // in the master catalog first, then the broader ability pool used for auto-linking.
@@ -1267,167 +824,6 @@ namespace STG.CurveDash
                 foreach (var a in abilities)
                     if (a != null) names.Add(a.name);
             return names;
-        }
-
-        public void Equip(EquippableData item)
-        {
-            if (item == null) return;
-
-            EnsureSmartEquipService();
-
-            var prevLeft  = _leftHandItem;
-            var prevRight = _rightHandItem;
-
-            var assignment = _smartEquipService.SmartEquip(_leftHandItem, _rightHandItem, item);
-            Debug.Log($"<color=lime>[DIAG][F{Time.frameCount}] SmartEquip('{item.name}'): valid={assignment.IsValid} reason='{assignment.InvalidReason}' → left='{assignment.LeftHand?.name ?? "null"}' right='{assignment.RightHand?.name ?? "null"}'</color>");
-            if (!assignment.IsValid)
-            {
-                UnityEngine.Debug.LogWarning($"<color=red>[DIAG][F{Time.frameCount}] SmartEquip REJECTED for '{item.name}': {assignment.InvalidReason}</color>");
-                return;
-            }
-
-            _leftHandItem  = assignment.LeftHand;
-            _rightHandItem = assignment.RightHand;
-
-            // Collect items removed from hands that are NOT the new item and not still in a hand.
-            // These were displaced (e.g. Arrow when 2H equipped, Shield when Bow equipped) and must
-            // be returned to inventory because Devion only fires OnRemoveItem for the slot being replaced.
-            var displaced = CollectDisplaced(prevLeft, prevRight, _leftHandItem, _rightHandItem, item);
-            if (displaced != null)
-                StartCoroutine(ReturnDisplacedToInventory(displaced));
-
-            RefreshWeaponVisuals();
-            RefreshAnimator();
-            UpdateRangeVisualizer();
-        }
-
-        public void Unequip(EquippableData item)
-        {
-            if (item == null) return;
-
-            EnsureSmartEquipService();
-
-            var prevLeft  = _leftHandItem;
-            var prevRight = _rightHandItem;
-
-            var assignment = _smartEquipService.SmartUnequip(_leftHandItem, _rightHandItem, item);
-            Debug.Log($"<color=orange>[DIAG][F{Time.frameCount}] SmartUnequip('{item.name}'): valid={assignment.IsValid} → left='{assignment.LeftHand?.name ?? "null"}' right='{assignment.RightHand?.name ?? "null"}'</color>");
-            if (assignment.IsValid)
-            {
-                _leftHandItem  = assignment.LeftHand;
-                _rightHandItem = assignment.RightHand;
-
-                // Return items displaced by unequip (e.g., Arrow when Bow is removed)
-                var displaced = CollectDisplaced(prevLeft, prevRight, _leftHandItem, _rightHandItem, item);
-                if (displaced != null)
-                    StartCoroutine(ReturnDisplacedToInventory(displaced));
-            }
-
-            RefreshWeaponVisuals();
-            RefreshAnimator();
-            UpdateRangeVisualizer();
-        }
-
-        private static List<EquippableData> CollectDisplaced(
-            EquippableData prevLeft, EquippableData prevRight,
-            EquippableData newLeft,  EquippableData newRight,
-            EquippableData triggerItem)
-        {
-            List<EquippableData> list = null;
-            if (prevLeft != null && prevLeft != newLeft && prevLeft != newRight && prevLeft != triggerItem)
-                (list = new List<EquippableData>()).Add(prevLeft);
-            if (prevRight != null && prevRight != newLeft && prevRight != newRight && prevRight != triggerItem)
-                (list ??= new List<EquippableData>()).Add(prevRight);
-            return list;
-        }
-
-        // Waits one frame for Devion's swap to settle, then removes displaced items that are still
-        // sitting in the Equipment container and returns them to the Inventory container.
-        private System.Collections.IEnumerator ReturnDisplacedToInventory(List<EquippableData> items)
-        {
-            yield return null;
-
-            foreach (var displaced in items)
-            {
-                if (_equipmentContainer == null) break;
-
-                // Find the Devion item still occupying an Equipment slot
-                DevionGames.InventorySystem.Item devionItem = null;
-                foreach (var slot in _equipmentContainer.Slots)
-                {
-                    if (slot.IsEmpty || slot.ObservedItem == null) continue;
-                    if (slot.ObservedItem is CurveDashEquipmentAdapter adapter
-                        && adapter.OriginalEquipmentData == displaced)
-                    {
-                        devionItem = slot.ObservedItem;
-                        break;
-                    }
-                }
-
-                if (devionItem == null)
-                {
-                    Debug.Log($"[PlayerView] Displaced '{displaced.name}' already removed from Equipment (Devion handled it).");
-                    continue;
-                }
-
-                // Suppress OnDevionEquipmentRemoved → ReturnItemToInventoryIfNeeded for this item
-                _suppressedReturnItems.Add(devionItem.name);
-
-                _equipmentContainer.RemoveItem(devionItem, 1);
-
-                // Find the database template so CreateInstance gets a clean copy
-                DevionGames.InventorySystem.Item template = null;
-                if (DevionGames.InventorySystem.InventoryManager.Database != null)
-                {
-                    foreach (var dbItem in DevionGames.InventorySystem.InventoryManager.Database.items)
-                    {
-                        if (dbItem != null && dbItem.name == devionItem.name) { template = dbItem; break; }
-                    }
-                }
-                if (template == null) template = devionItem;
-
-                var instance = DevionGames.InventorySystem.InventoryManager.CreateInstance(template);
-                bool added = instance != null
-                    ? DevionGames.InventorySystem.ItemContainer.AddItem("Inventory", instance)
-                    : DevionGames.InventorySystem.ItemContainer.AddItem("Inventory", devionItem);
-
-                Debug.Log($"<color=cyan>[PlayerView] Displaced '{displaced.name}' returned to Inventory (added={added}).</color>");
-
-                _suppressedReturnItems.Remove(devionItem.name);
-            }
-        }
-
-        // Places the pending dual-wield sword item directly into the OffHand Devion slot,
-        // bypassing region restrictions (sword has MainHand region only by design).
-        private void PlaceDualWieldInOffHand(DevionGames.InventorySystem.Item devionItem)
-        {
-            if (devionItem == null || _equipmentContainer == null) return;
-
-            var offHandSlot = GetSlotByRegionName("OffHand");
-            if (offHandSlot == null)
-            {
-                Debug.LogWarning("[PlayerView] PlaceDualWieldInOffHand: OffHand slot not found — dual wield not displayed in UI.");
-                return;
-            }
-
-            // Setting ObservedItem directly updates the UI without going through ItemContainer.AddItem,
-            // so it bypasses the region restriction check and does NOT fire OnAddItem event.
-            offHandSlot.ObservedItem = devionItem;
-            offHandSlot.Repaint();
-        }
-
-        // If no OnAddItem(OneHandedWeapon) follows within the same frame, the pending item was a
-        // normal unequip — return it to inventory as usual.
-        private System.Collections.IEnumerator ClearPendingDualWieldIfNotHandled(DevionGames.InventorySystem.Item item)
-        {
-            yield return null; // wait one frame
-
-            if (_pendingDualWieldData != null) // not consumed by dual wield logic
-            {
-                _pendingDualWieldData = null;
-                _pendingDualWieldDevionItem = null;
-                StartCoroutine(ReturnItemToInventoryIfNeeded(item));
-            }
         }
 
         private void UpdateRangeVisualizer()
@@ -1551,86 +947,6 @@ namespace STG.CurveDash
         #endregion
 
         // Cycling index for when all 3 flask slots are occupied (4th flask → slot 1, 5th → slot 2, etc.)
-        private int _nextFlaskCycleIndex = 0;
-
-        private void OnInventoryTryUseItem(DevionGames.InventorySystem.Item item, DevionGames.InventorySystem.Slot slot)
-        {
-            if (item is CurveDashEquipmentAdapter adapter && adapter.OriginalEquipmentData is FlaskItemData)
-                PreAssignFlaskRegion(adapter);
-        }
-
-        private void PreAssignFlaskRegion(CurveDashEquipmentAdapter adapter)
-        {
-            if (_equipmentContainer == null) return;
-
-            var slotNames = new[] { "Flask Fist", "Flask Second", "Flask Third" };
-            var regionNames = new[] { "Flask 1", "Flask 2", "Flask 3" };
-
-            // Fill first empty flask slot
-            for (int i = 0; i < slotNames.Length; i++)
-            {
-                foreach (var s in _equipmentContainer.Slots)
-                {
-                    if (s != null && s.gameObject.name == slotNames[i] && s.IsEmpty)
-                    {
-                        SetFlaskRegion(adapter, regionNames[i]);
-                        return;
-                    }
-                }
-            }
-
-            // All slots occupied — cycle 1→2→3→1→2→3
-            SetFlaskRegion(adapter, regionNames[_nextFlaskCycleIndex % 3]);
-            _nextFlaskCycleIndex++;
-        }
-
-        private void SetFlaskRegion(CurveDashEquipmentAdapter adapter, string regionName)
-        {
-            var db = DevionGames.InventorySystem.InventoryManager.Database;
-            if (db?.equipments == null) return;
-            var region = db.equipments.Find(r => r != null && r.Name == regionName);
-            if (region != null)
-                adapter.Region = new List<DevionGames.InventorySystem.EquipmentRegion> { region };
-        }
-
-        private void ResetFlaskRegionToAll(CurveDashEquipmentAdapter adapter)
-        {
-            var db = DevionGames.InventorySystem.InventoryManager.Database;
-            if (db?.equipments == null) return;
-            var regions = new List<DevionGames.InventorySystem.EquipmentRegion>();
-            foreach (var regionName in new[] { "Flask 1", "Flask 2", "Flask 3" })
-            {
-                var r = db.equipments.Find(eq => eq != null && eq.Name == regionName);
-                if (r != null) regions.Add(r);
-            }
-            if (regions.Count > 0)
-                adapter.Region = regions;
-        }
-
-        // Scans equipment container for Flask equipment items (Flask First, Flask Second, Flask Third regions)
-        // and logs them for debugging - the actual flask functionality is in the belt's FlaskSlots
-        private void UpdateBeltFlasksFromEquipment()
-        {
-            if (_equipmentContainer == null) return;
-
-            var flaskCount = 0;
-            foreach (var slot in _equipmentContainer.Slots)
-            {
-                if (slot.IsEmpty || slot.ObservedItem == null) continue;
-
-                if (slot.ObservedItem is CurveDashEquipmentAdapter adapter && adapter.OriginalEquipmentData is FlaskItemData flask)
-                {
-                    flaskCount++;
-                    Debug.Log($"<color=cyan>[PlayerView] Flask equipped via equipment: {flask.ItemName}</color>");
-                }
-            }
-
-            if (flaskCount > 0)
-            {
-                Debug.Log($"<color=lime>[PlayerView] Total {flaskCount} flasks equipped in equipment slots</color>");
-            }
-        }
-
         private void LoadOrEnableAsset(
             int index, 
             Transform container, 
@@ -1695,28 +1011,8 @@ namespace STG.CurveDash
                     _rightHandSlot = _modularView.RightHandSlot;
                     _leftHandSlot = _modularView.LeftHandSlot;
 
-                    // Khởi tạo các giáp đang trang bị từ UserData lên mô hình Modular
-                    if (_dataManager != null && _dataManager.UserData != null && _dataManager.UserData.EquippedItems != null && _assetManager != null)
-                    {
-                        foreach (var kvp in _dataManager.UserData.EquippedItems)
-                        {
-                            var item = _assetManager.GetItem(kvp.Value);
-                            if (item is ArmorItemData armor)
-                            {
-                                _modularView.SetPartByName(armor.Slot, armor.MeshPartName, armor.ModularPartIndex);
-                            }
-                            else if (item is BeltItemData belt)
-                            {
-                                _modularView.SetPartByName(EquipmentSlot.Belt, belt.MeshPartName, belt.ModularPartIndex);
-                                _beltFlaskService.SetBelt(belt);
-                            }
-                            else if (item is EquippableData equippable)
-                            {
-                                Equip(equippable);
-                            }
-                            // AmuletItemData and RingItemData have no visual — nothing to apply here
-                        }
-                    }
+                    // Apply the currently worn armor/belt meshes and weapons onto the freshly loaded model.
+                    ApplyEquippedArmorVisuals();
                 }
                 
                 RefreshWeaponVisuals();
@@ -1769,9 +1065,20 @@ namespace STG.CurveDash
 
             if (_whiteMaterial == null)
             {
-                _whiteMaterial = new Material(Shader.Find("Unlit/Color"));
+                _whiteMaterial = new Material(FindSolidColorShader());
                 _whiteMaterial.color = Color.white;
             }
+        }
+
+        // "Unlit/Color" exists in the Editor but is STRIPPED from a device build unless it is referenced
+        // (it's now in Always Included Shaders). This fallback chain — ending in the always-present error
+        // shader — guarantees a non-null shader so `new Material(...)` can never throw on device again.
+        private static Shader FindSolidColorShader()
+        {
+            return Shader.Find("Unlit/Color")
+                ?? Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Sprites/Default")
+                ?? Shader.Find("Hidden/InternalErrorShader");
         }
 
         public void SetInvincible(bool isInvincible)
@@ -1976,7 +1283,7 @@ namespace STG.CurveDash
         #region CHARACTER INFO STATS SYNC
 
         /// <summary>
-        /// Pushes live game stats into Devion's "Player Stats" handler so Character Info UI reflects
+        /// Pushes live game stats into the "Player Stats" character sheet so Character Info UI reflects
         /// actual gameplay values. Sets the LEAF stats that formula stats (Melee/Ranged Attack) derive from.
         /// Called after any equip/unequip event and on startup.
         /// </summary>
@@ -1984,51 +1291,38 @@ namespace STG.CurveDash
         {
             try
             {
-                var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+                var handler = Stats.StatsManager.Player;
                 if (handler == null)
                 {
                     Debug.LogWarning("[PlayerView] SyncCharacterInfoStats: 'Player Stats' handler is NULL — aborting.");
                     return;
                 }
 
-                // Scan the Equipment container slots directly — the source of truth. (Devion can fire
-                // OnAddItem for previously-saved items at unpredictable times, which corrupts caches.)
-                // The runtime player has NO Devion EquipmentHandler wired, so item stat modifiers are
-                // never applied automatically. We aggregate every equipped item's contribution here and
-                // push it onto the character sheet ourselves — this is what makes resistances, crit,
-                // attributes, etc. update on equip, not just damage/armor.
-                var statBonuses = new Dictionary<string, float>(); // Devion stat name → summed flat bonus
+                // Aggregate every equipped item's contribution (typed fields + rolled affixes) and push it onto the
+                // character sheet ourselves — this is what makes resistances, crit, attributes, etc. update on equip.
+                var statBonuses = new Dictionary<string, float>(); // sheet stat name → summed flat bonus
                 WeaponInstance weaponInSlot = null;
 
-                if (_equipmentContainer != null)
+                if (_inventory != null)
                 {
-                    for (int i = 0; i < _equipmentContainer.Slots.Count; i++)
+                    foreach (var (slot, item) in _inventory.EquippedItems)
                     {
-                        var s = _equipmentContainer.Slots[i];
-                        if (s.IsEmpty || s.ObservedItem == null) continue;
-                        if (!(s.ObservedItem is CurveDashEquipmentAdapter adapter) || adapter.OriginalEquipmentData == null) continue;
+                        if (item?.Data == null) continue;
 
                         // Damage comes from the weapon instance below (Final Min/Max), not leaf stats.
-                        if (adapter.OriginalEquipmentData is WeaponData weaponBase && weaponInSlot == null)
+                        if (slot == EquipmentSlot.MainHand && item.Data is WeaponData weaponBase && weaponInSlot == null)
                         {
                             // Prefer CurrentWeaponInstance when it matches (preserves gem modifiers).
-                            weaponInSlot = (CurrentWeaponInstance?.BaseData == weaponBase)
+                            weaponInSlot = (_currentWeaponItem == item && CurrentWeaponInstance != null)
                                 ? CurrentWeaponInstance
-                                : BuildWeaponInstance(adapter, weaponBase);
+                                : BuildWeaponInstance(item, weaponBase);
                         }
 
-                        // Typed fields (projected via GetStatModifiers) + rolled affixes → Devion stats.
-                        var contrib = adapter.OriginalEquipmentData.GetStatModifiers() ?? new List<StatModifier>();
-                        if (adapter.RolledAffixes != null) contrib.AddRange(adapter.RolledAffixes);
-                        AccumulateCharacterSheetStats(contrib, statBonuses);
+                        AccumulateCharacterSheetStats(item.GetAllModifiers(), statBonuses);
                     }
                 }
-                else
-                {
-                    Debug.LogWarning("[PlayerView] SyncCharacterInfoStats: _equipmentContainer is null, stats will be zero.");
-                }
 
-                // Damage: bypass the Min/Max Damage leaf stats — the Devion Melee/Ranged Attack formula
+                // Damage: bypass the Min/Max Damage leaf stats — the Melee/Ranged Attack formula
                 // reads them and would double-count. Set the display stats straight from the weapon's
                 // average damage instead (Value = BaseValue + formula(0,0) = BaseValue).
                 if (weaponInSlot?.BaseData != null)
@@ -2049,14 +1343,14 @@ namespace STG.CurveDash
                 // gear is removed. Innate bases are captured once so authored values (Critical Multiplier
                 // = 150, Movement Speed = 100, Chaos Resistance = -60, …) are preserved, not overwritten.
                 CacheInnateStatBases(handler);
-                foreach (var statName in AffixStatMapper.AllDevionStatNames)
+                foreach (var statName in AffixStatMapper.AllStatNames)
                 {
                     if (CharSheetStatSkip.Contains(statName)) continue;
                     float bonus  = statBonuses.TryGetValue(statName, out float v) ? v : 0f;
 
                     // STR/DEX/INT BaseValue is owned by the progression system: authored base +
                     // per-level auto-growth (PlayerStatService modifier) + manually-allocated Free Points
-                    // (Devion UI writes BaseValue and persists it). Apply the gear bonus as a Flat MODIFIER
+                    // (the stats UI writes BaseValue; PlayerStatService persists it). Apply the gear bonus as a Flat MODIFIER
                     // so re-syncing on every equip/startup never wipes those points (the old bug).
                     if (AttributeStatNames.Contains(statName))
                     {
@@ -2077,7 +1371,7 @@ namespace STG.CurveDash
             }
         }
 
-        // Devion stats NOT driven by the generic equipment aggregation: "Shield" (a resource pool owned
+        // Sheet stats NOT driven by the generic equipment aggregation: "Shield" (a resource pool owned
         // by PlayerStatService, with no affix mapping) and the weapon-owned damage leaves (Min/Max
         // Damage, fed into Melee/Ranged Attack above). Heart/Mana ARE aggregated: gear +Life/+Mana adds
         // to their BaseValue (= max), while PlayerStatService independently owns their CurrentValue, so
@@ -2095,11 +1389,11 @@ namespace STG.CurveDash
         // overwriting authored bases (e.g. Critical Multiplier = 150, Movement Speed = 100).
         private System.Collections.Generic.Dictionary<string, float> _innateStatBase;
 
-        private void CacheInnateStatBases(DevionGames.StatSystem.StatsHandler handler)
+        private void CacheInnateStatBases(Stats.StatsHandler handler)
         {
             if (_innateStatBase != null) return;
             _innateStatBase = new System.Collections.Generic.Dictionary<string, float>();
-            foreach (var statName in AffixStatMapper.AllDevionStatNames)
+            foreach (var statName in AffixStatMapper.AllStatNames)
             {
                 if (CharSheetStatSkip.Contains(statName)) continue;
                 var stat = handler.GetStat(statName);
@@ -2107,7 +1401,7 @@ namespace STG.CurveDash
             }
         }
 
-        // Maps each modifier to its Devion stat name(s) and sums the FlatAdd contributions for the
+        // Maps each modifier to its sheet stat name(s) and sums the FlatAdd contributions for the
         // character sheet. Percent-mult mappings and the damage leaves are skipped (weapon path owns them).
         private static void AccumulateCharacterSheetStats(
             System.Collections.Generic.List<StatModifier> mods,
@@ -2120,9 +1414,9 @@ namespace STG.CurveDash
                 foreach (var mapping in AffixStatMapper.GetMappings(mod.Type))
                 {
                     if (mapping.Contribution != AffixStatMapper.ContributionType.FlatAdd) continue;
-                    if (CharSheetStatSkip.Contains(mapping.DevionStatName)) continue;
-                    statBonuses[mapping.DevionStatName] =
-                        (statBonuses.TryGetValue(mapping.DevionStatName, out float cur) ? cur : 0f) + mod.Value;
+                    if (CharSheetStatSkip.Contains(mapping.StatName)) continue;
+                    statBonuses[mapping.StatName] =
+                        (statBonuses.TryGetValue(mapping.StatName, out float cur) ? cur : 0f) + mod.Value;
                 }
             }
         }
@@ -2130,20 +1424,20 @@ namespace STG.CurveDash
         // Applies the summed gear bonus for an attribute (Strength/Dexterity/Intelligence) as a single Flat
         // modifier tagged with this PlayerView as the source, replacing any previous gear modifier. The
         // stat's BaseValue (authored + level growth + manual points) is left untouched.
-        private void ApplyGearAttributeModifier(DevionGames.StatSystem.StatsHandler handler, string statName, float bonus)
+        private void ApplyGearAttributeModifier(Stats.StatsHandler handler, string statName, float bonus)
         {
             var stat = handler.GetStat(statName);
             if (stat == null) return;
             stat.RemoveModifiersFromSource(this);
             if (Mathf.Abs(bonus) > 0.0001f)
-                stat.AddModifier(new DevionGames.StatSystem.StatModifier(
-                    bonus, DevionGames.StatSystem.StatModType.Flat, this));
+                stat.AddModifier(new Stats.StatMod(
+                    bonus, Stats.StatModType.Flat, this));
         }
 
         // Private source token so we only ever touch OUR flask modifiers on the sheet (never gear/level ones).
         private readonly object _flaskBuffSource = new object();
 
-        // Re-applies every currently-active flask buff onto the Devion character sheet as Flat modifiers,
+        // Re-applies every currently-active flask buff onto the character sheet as Flat modifiers,
         // tagged by _flaskBuffSource. Fully generic via AffixStatMapper: any StatType a flask grants maps to
         // its sheet stat(s) with zero per-stat code. Called on BeltFlaskService.ActiveBuffsChanged, so it runs
         // only when a flask activates/expires or is (un)equipped — never every frame. Wipe-then-re-add keeps
@@ -2152,11 +1446,11 @@ namespace STG.CurveDash
         // are simply a no-op or display-only — the real effect is applied there.
         private void ReapplyFlaskBuffsToSheet()
         {
-            var handler = DevionGames.StatSystem.StatsManager.GetStatsHandler("Player Stats");
+            var handler = Stats.StatsManager.Player;
             if (handler == null) return;
 
             // 1. Clear our previous flask modifiers from every sheet stat the mapper can write to.
-            foreach (var statName in AffixStatMapper.AllDevionStatNames)
+            foreach (var statName in AffixStatMapper.AllStatNames)
                 handler.GetStat(statName)?.RemoveModifiersFromSource(_flaskBuffSource);
 
             // 2. Re-add Flat contributions for the buffs that are active right now.
@@ -2171,8 +1465,8 @@ namespace STG.CurveDash
                         // uses for gear. PercentMult mappings (damage, attack speed) are owned by the weapon/
                         // combat path and must not be double-applied to the sheet.
                         if (mapping.Contribution != AffixStatMapper.ContributionType.FlatAdd) continue;
-                        handler.GetStat(mapping.DevionStatName)?.AddModifier(new DevionGames.StatSystem.StatModifier(
-                            mod.Value, DevionGames.StatSystem.StatModType.Flat, _flaskBuffSource));
+                        handler.GetStat(mapping.StatName)?.AddModifier(new Stats.StatMod(
+                            mod.Value, Stats.StatModType.Flat, _flaskBuffSource));
                     }
                 }
             }
@@ -2180,7 +1474,7 @@ namespace STG.CurveDash
             handler.onUpdate?.Invoke();
         }
 
-        private void TrySetStatBase(DevionGames.StatSystem.StatsHandler handler, string statName, float value)
+        private void TrySetStatBase(Stats.StatsHandler handler, string statName, float value)
         {
             var stat = handler.GetStat(statName);
             if (stat != null)
@@ -2191,7 +1485,7 @@ namespace STG.CurveDash
             }
             else
             {
-                Debug.LogWarning($"[PlayerView] TrySetStatBase: stat '{statName}' NOT FOUND in 'Player Stats'. Available: {string.Join(", ", System.Linq.Enumerable.Select(handler.m_Stats, s => s != null ? s.Name : "null"))}");
+                Debug.LogWarning($"[PlayerView] TrySetStatBase: stat '{statName}' NOT FOUND in 'Player Stats'. Available: {string.Join(", ", System.Linq.Enumerable.Select(handler.Stats, s => s != null ? s.Name : "null"))}");
             }
         }
 

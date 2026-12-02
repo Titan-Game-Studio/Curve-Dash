@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Template name="CharacterSheet" src="project://database/Assets/GDS/Demos/Backpack/Views/CharacterSheet.uxml?fileID=9197481963319205126&amp;guid=94c95b7e66bf3ea40b8f6159ce1689de&amp;type=3#CharacterSheet" />
+    <ui:VisualElement class="cover bg-dark-gray row" style="background-image: url(&quot;project://database/Assets/GDS/Demos/Backpack/Sprites/bg-paper-rustic.png?fileID=2800000&amp;guid=f5663806ddf4fa14f9830103b6c2d434&amp;type=3#bg-paper-rustic&quot;);">
+        <ui:VisualElement name="Left" style="flex-grow: 1; flex-shrink: 0; flex-basis: 0;">
+            <ui:VisualElement name="Backpack" class="place-items-center section-border" style="flex-grow: 1; -unity-slice-scale: 11.9px;">
+                <ui:Label tabindex="-1" text="Backpack" parse-escape-sequences="true" display-tooltip-when-elided="true" class="big-text absolute" style="color: rgba(213, 213, 213, 0.5);" />
+                <GDS.Core.UITK.GridBagView name="BackpackView" PreviewCellSize="80" PreviewGridWidth="8" PreviewGridHeight="8" ShowPreviewItems="false" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Storage" class="place-items-center section-border" style="flex-basis: 400px;">
+                <ui:Label tabindex="-1" text="Storage" parse-escape-sequences="true" display-tooltip-when-elided="true" class="big-text absolute" style="color: rgba(213, 213, 213, 0.5);" />
+                <GDS.Core.UITK.ListBagView preview-slots="20" itemsPerRow="10" name="StorageView" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="Center" style="flex-shrink: 0; flex-basis: 300px;">
+            <ui:VisualElement class="section-border" style="flex-grow: 1;" />
+            <ui:VisualElement name="CharacterSheet" class="section-border" style="flex-basis: 400px;">
+                <ui:Label tabindex="-1" text="Character Sheet" parse-escape-sequences="true" display-tooltip-when-elided="true" class="help-text" />
+                <ui:Instance template="CharacterSheet" name="CharacterSheet" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="Right" style="flex-grow: 1; flex-shrink: 0; flex-basis: 0;">
+            <ui:VisualElement name="Shop" class="place-items-center section-border" style="flex-grow: 1;">
+                <ui:Label tabindex="-1" text="Shop" parse-escape-sequences="true" display-tooltip-when-elided="true" class="big-text absolute" style="color: rgba(213, 213, 213, 0.52);" />
+                <GDS.Demos.Backpack.ShopView name="ShopView" />
+            </ui:VisualElement>
+            <ui:VisualElement name="SellArea" class="place-items-center section-border" style="flex-basis: 300px; background-color: rgba(34, 0, 10, 0.47);">
+                <ui:Label tabindex="-1" text="Drop here to Sell" parse-escape-sequences="true" display-tooltip-when-elided="true" class="big-text" style="color: rgba(213, 213, 213, 0.39);" />
+                <ui:VisualElement name="PiggyIcon" class="has-transition" style="width: 100px; height: 100px; background-image: url(&quot;project://database/Assets/GDS/Common/Sprites/ui/icon_piggy.png?fileID=2800000&amp;guid=6171f6a3d0934b8489c25cabf966723b&amp;type=3#icon_piggy&quot;);" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
