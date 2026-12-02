@@ -45,6 +45,9 @@ namespace STG.CurveDash
             Container.Bind<AssetManager>().AsSingle();
             Container.BindInterfacesAndSelfTo<DataManager>().AsSingle().NonLazy();
             Container.BindInterfacesAndSelfTo<CloudSaveManager>().AsSingle().NonLazy();
+            // Syncs the HUD player name + avatar from the linked Google (Play Games) account.
+            Container.Bind<PlayerProfileBinder>().FromNewComponentOnNewGameObject()
+                .WithGameObjectName("[PlayerProfileBinder]").AsSingle().NonLazy();
             Container.Bind<ShopService>().AsSingle();
             Container.Bind<AreaLevelService>().AsSingle();
             Container.Bind<GameStateService>().AsSingle();
