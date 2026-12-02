@@ -34,6 +34,8 @@ namespace STG.CurveDash
             // systems
             Container.BindInterfacesAndSelfTo<GemSocketService>().AsSingle();
             Container.Bind<GemLevelService>().AsSingle();
+            // Stat engine: player ModDB + cached skill/defence outputs, rebuilt on equipment or level change.
+            Container.BindInterfacesAndSelfTo<PlayerCalcService>().AsSingle().NonLazy();
             Container.Bind<BeltFlaskService>().AsSingle();
 
 

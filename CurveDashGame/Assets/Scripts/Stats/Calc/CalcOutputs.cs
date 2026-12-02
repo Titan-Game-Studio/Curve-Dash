@@ -24,6 +24,14 @@ namespace STG.CurveDash.StatEngine
         public int ProjectileCount;
         public float Duration;
         public float Range;
+
+        /// <summary>Penetration per type in percent (elemental only), applied against the enemy resist per hit.</summary>
+        public readonly float[] Penetration = new float[DamageTypes.Count];
+        /// <summary>Percent of damage dealt recovered as life.</summary>
+        public float LifeLeech;
+        public float Pierce;
+        public float Chain;
+        public float Knockback;
     }
 
     public sealed class DefenceOutput

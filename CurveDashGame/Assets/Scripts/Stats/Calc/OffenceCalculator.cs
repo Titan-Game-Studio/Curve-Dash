@@ -140,6 +140,12 @@ namespace STG.CurveDash.StatEngine
                 : 0;
             output.Duration = skill.BaseDuration * Math.Max(0f, db.IncMore(q, StatId.Duration));
             output.Range = skill.UsesWeapon ? weapon.Range : 0f;
+            output.LifeLeech = Math.Max(0f, db.Sum(ModOp.Base, q, StatId.LifeLeech));
+            output.Pierce = Math.Max(0f, db.Sum(ModOp.Base, q, StatId.Pierce));
+            output.Chain = Math.Max(0f, db.Sum(ModOp.Base, q, StatId.Chain));
+            output.Knockback = Math.Max(0f, db.Sum(ModOp.Base, q, StatId.Knockback));
+            for (int t = 0; t < DamageTypes.Count; t++)
+                output.Penetration[t] = DamageTypes.HasPenetration(t) ? db.Sum(ModOp.Base, q, DamageTypes.Penetration(t)) : 0f;
 
             output.Dps = output.AverageHitVsEnemy * output.CritEffect * output.HitChance * output.UsesPerSecond;
             return output;

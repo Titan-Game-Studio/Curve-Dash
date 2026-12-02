@@ -2,6 +2,7 @@ using Leopotam.EcsLite;
 using UnityEngine;
 using Zenject;
 using System.Collections.Generic;
+using STG.CurveDash.StatEngine;
 
 namespace STG.CurveDash
 {
@@ -22,6 +23,9 @@ namespace STG.CurveDash
         private readonly PlayerStatService _playerStatService;
         private readonly BeltFlaskService _beltFlaskService;
         private readonly GameStateService _gameState;
+        private readonly PlayerCalcService _calc;
+        private readonly List<AbilityData> _abilityScratch = new List<AbilityData>();
+        private readonly float[] _enemyResist = new float[DamageTypes.Count];
 
         // World units the enemy is shoved per point of KnockbackForce rolled on the weapon.
         private const float KnockbackUnitsPerForce = 0.1f;
@@ -42,8 +46,10 @@ namespace STG.CurveDash
         // Fraction of elemental damage that lands after a resistance %. 30 res → 0.7; -20 res → 1.2.
         private static float ResistMultiplier(float resistPercent) => 1f - Mathf.Min(resistPercent, MaxResistance) / 100f;
 
-        public CombatSystem(EcsWorld world, GemLevelService gemLevelService, PlayerStatService playerStatService, BeltFlaskService beltFlaskService, GameStateService gameState)
+        public CombatSystem(EcsWorld world, GemLevelService gemLevelService, PlayerStatService playerStatService, BeltFlaskService beltFlaskService, GameStateService gameState,
+            [InjectOptional] PlayerCalcService calc = null)
         {
+            _calc = calc;
             this.world = world;
             _gemLevelService = gemLevelService;
             _playerStatService = playerStatService;
@@ -97,6 +103,7 @@ namespace STG.CurveDash
             foreach (var playerEntity in playerFilter)
             {
                 ref var combat = ref combatPool.Get(playerEntity);
+                PlayerView bridgedView = null;
 
                 // Bridge the equipped weapon (owned by PlayerView, updated on equip and on gem socket)
                 // into the ECS combat component every tick. After the equipment system moved into
@@ -108,6 +115,7 @@ namespace STG.CurveDash
                     {
                         var pv = weaponLink.Transform.GetComponent<PlayerView>();
                         if (pv != null) combat.CurrentWeapon = pv.GetWeapon();
+                        bridgedView = pv;
                     }
                 }
 
@@ -131,6 +139,11 @@ namespace STG.CurveDash
                     float dex = _playerStatService.GetPlayerStat().Dexterity;
                     attackSpeed *= 1f + dex * AttackSpeedPercentPerDexterity / 100f;
                 }
+
+                // Stat engine: the primary skill's cached use rate replaces weapon speed + dexterity scaling.
+                var engineSkill = EngineSkill(ref combat, bridgedView);
+                if (engineSkill != null && engineSkill.UsesPerSecond > 0f)
+                    attackSpeed = engineSkill.UsesPerSecond;
 
                 // Active flasks granting IncreasedAttackSpeed (value = % increase) multiply the real combat
                 // attack rate, not just the animation. Data-driven: any flask with such a Buffs entry works.
@@ -497,6 +510,35 @@ namespace STG.CurveDash
              }
          }
 
+        /// <summary>
+        /// Cached stat-engine output for the player's primary skill, or null when the engine is off/unavailable
+        /// (combat then falls back to the legacy formula).
+        /// </summary>
+        private SkillOutput EngineSkill(ref PlayerCombatComponent combat, PlayerView view)
+        {
+            if (_calc == null || !PlayerCalcService.UseForCombat) return null;
+            if (_playerStatService != null) _calc.SetLevel(_playerStatService.GetPlayerStat().Level);
+
+            _abilityScratch.Clear();
+            if (combat.CurrentWeapon != null)
+            {
+                var wa = combat.CurrentWeapon.GetAbilities();
+                if (wa != null) _abilityScratch.AddRange(wa);
+            }
+            if (view != null) _abilityScratch.AddRange(view.GetEquippedArmorAbilities());
+            return _calc.GetPrimarySkill(_abilityScratch);
+        }
+
+        private void FillEnemyResist(MonsterData enemy)
+        {
+            System.Array.Clear(_enemyResist, 0, _enemyResist.Length);
+            if (enemy == null) return;
+            _enemyResist[(int)DamageType.Lightning] = enemy.LightningResistance;
+            _enemyResist[(int)DamageType.Cold] = enemy.ColdResistance;
+            _enemyResist[(int)DamageType.Fire] = enemy.FireResistance;
+            _enemyResist[(int)DamageType.Chaos] = enemy.ChaosResistance;
+        }
+
          /// <summary>
          /// Refined damage-dealing function. Handles base weapon/unarmed damage, off-hand/shield bonus damage,
          /// critical hits, white flash visual feedback, and executions of weapon & off-hand PoE socketed abilities.
@@ -516,6 +558,21 @@ namespace STG.CurveDash
             // Crit bonus contributed by the active skill + its support gems (filled in step 3.5).
             float skillCritBonus = 0f;
 
+            // 0. Stat engine path: roll the cached SkillOutput (damage, crit, mitigation) for this hit.
+            var engineSkill = EngineSkill(ref combat, playerViewComponent != null ? playerViewComponent
+                : (playerView.Transform != null ? playerView.Transform.GetComponent<PlayerView>() : null));
+            if (engineSkill != null)
+            {
+                MonsterData engineEnemy = enemyPool.Has(enemyEntity) ? enemyPool.Get(enemyEntity).Data : null;
+                FillEnemyResist(engineEnemy);
+                var hit = HitRoller.Roll(engineSkill, _enemyResist, 0f, () => Random.value, _calc.Constants);
+                baseDamage = hit.PerType[(int)DamageType.Physical];
+                elementalDamage = hit.Damage - baseDamage;
+                totalDamage = hit.Damage;
+                isCrit = hit.Crit;
+            }
+            else
+            {
             // 1. Calculate Base Weapon or Unarmed Damage (physical)
             if (combat.CurrentWeapon != null)
             {
@@ -653,13 +710,18 @@ namespace STG.CurveDash
                 totalDamage *= critMultiplier;
             }
 
+            } // end legacy damage path
+
             // 5. Subtract Health
             targetHealth.CurrentHealth -= totalDamage;
 
             // 5.5. Life Steal — return a % of damage dealt as life to the player
-            if (_playerStatService != null && combat.CurrentWeapon != null && combat.CurrentWeapon.LifeStealPercent > 0f)
+            float leechPercent = engineSkill != null
+                ? engineSkill.LifeLeech
+                : (combat.CurrentWeapon != null ? combat.CurrentWeapon.LifeStealPercent : 0f);
+            if (_playerStatService != null && leechPercent > 0f)
             {
-                float heal = totalDamage * combat.CurrentWeapon.LifeStealPercent / 100f;
+                float heal = totalDamage * leechPercent / 100f;
                 if (heal > 0f) _playerStatService.AddLife(heal);
             }
 
