@@ -63,7 +63,21 @@ namespace STG.CurveDash
         /// <summary>Monsters of this wave still to kill, including ones not spawned yet.</summary>
         public int Remaining => Alive + _toSpawn + (_bossPending ? 1 : 0);
         public float BreakTimeLeft => Phase == WavePhase.Break ? Mathf.Max(0f, _timer) : 0f;
-        public int MonsterLevel => Act.MonsterLevel + Loop * Act.LevelsPerLoop + (CurrentDef?.LevelBonus ?? 0);
+        public int MonsterLevel => Act.MonsterLevel + Loop * LoopStep + (CurrentDef?.LevelBonus ?? 0);
+
+        /// <summary>
+        /// Levels added per act loop. At least one more than the act's own level range, so the first wave of the
+        /// next loop is never easier than the boss wave that ended the previous one.
+        /// </summary>
+        int LoopStep
+        {
+            get
+            {
+                int maxBonus = 0;
+                foreach (var w in Act.Waves) if (w != null && w.LevelBonus > maxBonus) maxBonus = w.LevelBonus;
+                return Mathf.Max(Act.LevelsPerLoop, maxBonus + 1);
+            }
+        }
 
         /// <summary>Raised when a wave starts, a wave is cleared, or the act is cleared.</summary>
         public event Action<WaveSystem> Changed;
