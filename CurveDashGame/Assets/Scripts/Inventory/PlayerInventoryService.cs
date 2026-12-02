@@ -213,6 +213,9 @@ namespace STG.CurveDash.Inventory
             return true;
         }
 
+        /// <summary>Slot an item would go to if equipped now (empty ring/flask slot first, dual wield, etc.).</summary>
+        public EquipmentSlot? TargetSlotFor(ItemData data) => PickSlotFor(data);
+
         private EquipmentSlot? PickSlotFor(ItemData data)
         {
             if (data is FlaskItemData)

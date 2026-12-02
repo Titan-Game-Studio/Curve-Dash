@@ -33,8 +33,9 @@ namespace STG.CurveDash
         readonly Dictionary<AbilityData, SupportDefinition> _supportDefs = new Dictionary<AbilityData, SupportDefinition>();
         readonly Dictionary<string, SkillOutput> _skillCache = new Dictionary<string, SkillOutput>();
         readonly StringBuilder _key = new StringBuilder(128);
-        readonly List<Modifier> _scratch = new List<Modifier>();
         readonly List<LinkedSupport> _links = new List<LinkedSupport>();
+        readonly List<AbilityData> _lastAbilities = new List<AbilityData>();
+        PoEAbility _lastPrimary;
 
         bool _dirty = true;
         int _level = 1;
@@ -108,40 +109,134 @@ namespace STG.CurveDash
         void Rebuild()
         {
             _dirty = false;
-            Player.Clear();
-            Actor.ClearStats();
             _skillCache.Clear();
-            Weapon = WeaponStats.Unarmed();
-
-            // ---- level
-            int extraLevels = Math.Max(0, _level - 1);
-            if (extraLevels > 0)
-            {
-                float growth = PlayerStatService.AttributeGrowthPerLevel * extraLevels;
-                Player.Add(Modifier.Base(StatId.AllAttributes, growth), LevelSource);
-                Player.Add(Modifier.Inc(StatId.Damage, DamageIncPerLevel * extraLevels), LevelSource);
-            }
-
-            // ---- equipment
-            if (_inventory != null)
-            {
-                foreach (var (slot, item) in _inventory.EquippedItems)
-                {
-                    if (item == null) continue;
-                    _scratch.Clear();
-                    ItemModifierBuilder.AppendItem(item, _scratch);
-                    Player.AddRange(_scratch, item);
-
-                    if (slot == EquipmentSlot.MainHand && item.Data is WeaponData weapon)
-                        Weapon = ItemModifierBuilder.ToWeaponStats(weapon);
-                }
-            }
-
-            DerivedStats.Apply(Player, _level, Actor, Constants);
+            Weapon = BuildPlayer(Player, Actor, CurrentEquipment());
             Defence = DefenceCalculator.Calculate(Player, new DefenceInput { Level = _level }, Actor, Constants);
 
             Version++;
             Changed?.Invoke();
+        }
+
+        // ------------------------------------------------------------------ equipment as data
+
+        /// <summary>One equipped item reduced to what the engine needs. Lets what-if comparisons and tests swap items freely.</summary>
+        public readonly struct EquipEntry
+        {
+            public readonly EquipmentSlot Slot;
+            public readonly object Source;
+            public readonly IReadOnlyList<Modifier> Mods;
+            /// <summary>Weapon base numbers when this entry is a weapon (used from the main hand), else null.</summary>
+            public readonly WeaponStats Weapon;
+            /// <summary>True for weapons that occupy both hands (equipping one in the main hand empties the off hand).</summary>
+            public readonly bool BothHands;
+
+            public EquipEntry(EquipmentSlot slot, object source, IReadOnlyList<Modifier> mods, WeaponStats weapon = null, bool bothHands = false)
+            {
+                Slot = slot;
+                Source = source;
+                Mods = mods ?? Array.Empty<Modifier>();
+                Weapon = weapon;
+                BothHands = bothHands;
+            }
+
+            public static EquipEntry FromItem(EquipmentSlot slot, CurveDashItem item)
+            {
+                var mods = new List<Modifier>();
+                ItemModifierBuilder.AppendItem(item, mods);
+                var weapon = item.Data as WeaponData;
+                return new EquipEntry(slot, item, mods,
+                    weapon != null ? ItemModifierBuilder.ToWeaponStats(weapon) : null,
+                    weapon is TwoHandedWeaponData || weapon is BowData);
+            }
+        }
+
+        /// <summary>Source of the equipped items. Defaults to the inventory; tests can replace it.</summary>
+        public Func<IEnumerable<EquipEntry>> EquipmentProvider;
+
+        IEnumerable<EquipEntry> CurrentEquipment()
+        {
+            if (EquipmentProvider != null) return EquipmentProvider();
+            var list = new List<EquipEntry>();
+            if (_inventory != null)
+                foreach (var (slot, item) in _inventory.EquippedItems)
+                    if (item != null) list.Add(EquipEntry.FromItem(slot, item));
+            return list;
+        }
+
+        /// <summary>Fills the DB and actor from level + equipment and returns the main-hand weapon.</summary>
+        WeaponStats BuildPlayer(ModDB db, ActorState actor, IEnumerable<EquipEntry> equipment)
+        {
+            db.Clear();
+            actor.ClearStats();
+            var weapon = WeaponStats.Unarmed();
+
+            int extraLevels = Math.Max(0, _level - 1);
+            if (extraLevels > 0)
+            {
+                float growth = PlayerStatService.AttributeGrowthPerLevel * extraLevels;
+                db.Add(Modifier.Base(StatId.AllAttributes, growth), LevelSource);
+                db.Add(Modifier.Inc(StatId.Damage, DamageIncPerLevel * extraLevels), LevelSource);
+            }
+
+            if (equipment != null)
+            {
+                foreach (var e in equipment)
+                {
+                    db.AddRange(e.Mods, e.Source);
+                    if (e.Slot == EquipmentSlot.MainHand && e.Weapon != null) weapon = e.Weapon;
+                }
+            }
+
+            DerivedStats.Apply(db, _level, actor, Constants);
+            return weapon;
+        }
+
+        // ------------------------------------------------------------------ what-if compare
+
+        /// <summary>
+        /// DPS / EHP if the candidate replaced whatever sits in the slot, with the current skill setup
+        /// (the skill combat last used). A both-hands weapon in the main hand also empties the off hand.
+        /// </summary>
+        public ItemComparison Compare(CurveDashItem candidate, EquipmentSlot slot)
+        {
+            if (candidate == null) return null;
+            return CompareWith(EquipEntry.FromItem(slot, candidate));
+        }
+
+        public ItemComparison CompareWith(EquipEntry candidate)
+        {
+            Refresh();
+            var after = new List<EquipEntry>();
+            object replaced = null;
+            foreach (var e in CurrentEquipment())
+            {
+                bool sameSlot = e.Slot == candidate.Slot;
+                bool offHandDropped = candidate.Slot == EquipmentSlot.MainHand && candidate.BothHands && e.Slot == EquipmentSlot.OffHand;
+                if (sameSlot) replaced = e.Source;
+                if (sameSlot || offHandDropped) continue;
+                after.Add(e);
+            }
+            after.Add(candidate);
+
+            var skillBefore = GetSkill(_lastPrimary, _lastAbilities);
+
+            var db = new ModDB();
+            var actor = new ActorState { Flags = Actor.Flags };
+            var weapon = BuildPlayer(db, actor, after);
+            var defence = DefenceCalculator.Calculate(db, new DefenceInput { Level = _level }, actor, Constants);
+            var skillAfter = ComputeSkill(_lastPrimary, _lastAbilities, db, weapon, actor);
+
+            return new ItemComparison
+            {
+                Slot = candidate.Slot,
+                Replaced = replaced,
+                DpsBefore = skillBefore.Dps,
+                DpsAfter = skillAfter.Dps,
+                EhpBefore = Defence.EffectiveHitPool,
+                EhpAfter = defence.EffectiveHitPool,
+                LifeBefore = Defence.Life,
+                LifeAfter = defence.Life,
+            };
         }
 
         // ------------------------------------------------------------------ skills
@@ -157,6 +252,9 @@ namespace STG.CurveDash
             if (abilities != null)
                 foreach (var ab in abilities)
                     if (ab is PoEAbility p && p.SkillType != PoEAbilityType.Aura) { primary = p; break; }
+            _lastPrimary = primary;
+            _lastAbilities.Clear();
+            if (abilities != null) _lastAbilities.AddRange(abilities);
             return LastPrimarySkill = GetSkill(primary, abilities);
         }
 
@@ -184,6 +282,14 @@ namespace STG.CurveDash
             string key = _key.ToString();
             if (_skillCache.TryGetValue(key, out var cached)) return cached;
 
+            var output = ComputeSkill(primary, abilities, Player, Weapon, Actor);
+            _skillCache[key] = output;
+            return output;
+        }
+
+        SkillOutput ComputeSkill(PoEAbility primary, IReadOnlyList<AbilityData> abilities, ModDB db, WeaponStats weapon, ActorState actor)
+        {
+            int gemLevel = primary != null && _gemLevels != null ? _gemLevels.GetLevel(primary) : 1;
             var def = primary != null ? SkillDefinitionFor(primary) : DefaultAttack;
             _links.Clear();
             if (abilities != null)
@@ -197,9 +303,8 @@ namespace STG.CurveDash
                 built.Input.SkillMods.Add(Modifier.More(StatId.Damage, more), GemLevelSource);
             }
 
-            var output = OffenceCalculator.Calculate(Player, built.Input, Weapon, EnemyProfile.None(), Actor, Constants);
+            var output = OffenceCalculator.Calculate(db, built.Input, weapon, EnemyProfile.None(), actor, Constants);
             output.SkillId = def.Id;
-            _skillCache[key] = output;
             return output;
         }
 
@@ -219,5 +324,21 @@ namespace STG.CurveDash
                 _supportDefs[support] = def = LegacyGemConverter.ToSupport(support);
             return def;
         }
+    }
+
+    /// <summary>Before/after numbers for swapping one item in. Deltas are after minus before.</summary>
+    public sealed class ItemComparison
+    {
+        public EquipmentSlot Slot;
+        /// <summary>The item that would be taken off (null when the slot is empty).</summary>
+        public object Replaced;
+        public float DpsBefore, DpsAfter;
+        public float EhpBefore, EhpAfter;
+        public float LifeBefore, LifeAfter;
+
+        public float DeltaDps => DpsAfter - DpsBefore;
+        public float DeltaEhp => EhpAfter - EhpBefore;
+        public float DpsPercent => DpsBefore > 0f ? DeltaDps / DpsBefore * 100f : 0f;
+        public float EhpPercent => EhpBefore > 0f ? DeltaEhp / EhpBefore * 100f : 0f;
     }
 }

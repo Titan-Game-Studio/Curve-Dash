@@ -141,10 +141,16 @@ namespace STG.CurveDash
         private void AddDetails(PlayerInventoryService inv, bool inEquipment)
         {
             CurveDashItem equipped = null;
+            ItemComparison comparison = null;
             if (!inEquipment)
             {
-                var slot = ItemTooltipText.CompareSlot(_item.Data);
-                if (slot.HasValue) equipped = inv.GetEquipped(slot.Value);
+                var slot = ItemTooltipText.CompareSlot(_item.Data) != null ? inv.TargetSlotFor(_item.Data) : null;
+                if (slot.HasValue)
+                {
+                    equipped = inv.GetEquipped(slot.Value);
+                    var calc = PlayerCalcService.Current;
+                    if (calc != null) comparison = calc.Compare(_item, slot.Value);
+                }
             }
 
             var row = new GameObject("Details", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -155,7 +161,9 @@ namespace STG.CurveDash
 
             if (equipped != null)
                 DetailsBox(row.transform, "<size=20><color=#8a8f9c>EQUIPPED</color></size>\n" + ItemTooltipText.Build(equipped));
-            DetailsBox(row.transform, ItemTooltipText.Build(_item));
+            var text = ItemTooltipText.Build(_item);
+            if (comparison != null) text += "\n" + ItemTooltipText.CompareText(comparison);
+            DetailsBox(row.transform, text);
         }
 
         private void DetailsBox(Transform parent, string text)

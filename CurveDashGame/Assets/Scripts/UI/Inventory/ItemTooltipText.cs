@@ -84,6 +84,30 @@ namespace STG.CurveDash
             return $"{sign}{m.Value:0.##}{(percent ? "%" : "")} {label}";
         }
 
+        /// <summary>"If equipped" block: DPS and EHP change versus the current gear, from the stat engine.</summary>
+        public static string CompareText(ItemComparison c)
+        {
+            if (c == null) return "";
+            var sb = new StringBuilder(160);
+            sb.Append("<color=#3a3f4a>────────</color>\n<b>If equipped</b>");
+            if (c.Replaced == null) sb.Append(" <size=20><color=#8a8f9c>(empty slot)</color></size>");
+            sb.Append('\n');
+            DeltaRow(sb, "DPS", c.DpsAfter, c.DeltaDps, c.DpsPercent);
+            DeltaRow(sb, "Effective HP", c.EhpAfter, c.DeltaEhp, c.EhpPercent);
+            if (System.Math.Abs(c.LifeAfter - c.LifeBefore) >= 0.5f)
+                DeltaRow(sb, "Life", c.LifeAfter, c.LifeAfter - c.LifeBefore, c.LifeBefore > 0f ? (c.LifeAfter - c.LifeBefore) / c.LifeBefore * 100f : 0f);
+            return sb.ToString().TrimEnd('\n');
+        }
+
+        private static void DeltaRow(StringBuilder sb, string label, float after, float delta, float percent)
+        {
+            string color = delta > 0.05f ? "7fdc7f" : delta < -0.05f ? "e07070" : "8a8f9c";
+            string sign = delta > 0.05f ? "+" : "";
+            sb.Append("<color=#cfd2dc>").Append(label).Append("</color>  ").Append(after.ToString("0.#"))
+              .Append("  <color=#").Append(color).Append('>').Append(sign).Append(delta.ToString("0.#"))
+              .Append(" (").Append(sign).Append(percent.ToString("0.#")).Append("%)</color>\n");
+        }
+
         public static int MaxSockets(ItemData d)
         {
             switch (d)
