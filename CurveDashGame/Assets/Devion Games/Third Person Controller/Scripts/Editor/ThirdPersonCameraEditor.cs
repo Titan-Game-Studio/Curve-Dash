@@ -28,7 +28,7 @@ namespace DevionGames
 				drawElementBackgroundCallback = new ReorderableList.ElementCallbackDelegate(DrawPresetBackground)
 			};
 
-			int layerIndex = EditorPrefs.GetInt ("CameraPresetIndex" + target.GetInstanceID ().ToString (), -1);
+			int layerIndex = EditorPrefs.GetInt ("CameraPresetIndex" + target.GetEntityId ().ToString (), -1);
 			if (this.m_PresetList.count > layerIndex) {
 				this.m_PresetList.index = layerIndex;
 				SelectPreset (this.m_PresetList);
@@ -172,7 +172,7 @@ namespace DevionGames
 
 		private void SelectPreset (ReorderableList list)
 		{
-			EditorPrefs.SetInt ("CameraPresetIndex" + target.GetInstanceID ().ToString (), list.index);
+			EditorPrefs.SetInt ("CameraPresetIndex" + target.GetEntityId ().ToString (), list.index);
 			this.m_RenameIndex = -1;
 		}
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Curve-Dash is an action RPG dungeon crawler (Path of Exile-inspired) built in **Unity 6000.3.11f1**, targeting mobile and PC. Core namespace: `STG.CurveDash`.
+Curve-Dash is an action RPG dungeon crawler (Path of Exile-inspired) built in **Unity 6000.5.8f1** (URP 17.5), targeting mobile and PC. Core namespace: `STG.CurveDash`.
 
 ## Architecture
 
@@ -94,8 +94,11 @@ Assets/Scenes/
 
 ## Development Notes
 
-- **No build CLI** — open the project in Unity Editor (6000.3.11f1) and use the Unity Editor build pipeline.
+- **No build CLI** — open the project in Unity Editor (6000.5.8f1) and use the Unity Editor build pipeline.
 - **Tests** live in `Assets/Scripts/Editor/` (edit-mode) and `Assets/Scripts/Test/` (play-mode). Run via Unity Test Runner (`Window > General > Test Runner`).
 - Equipment data assets live in `Assets/Data/DTOS/Weapons/` as ScriptableObject `.asset` files; edit them in the Inspector or with custom editor tools in `Assets/Scripts/Editor/`.
 - The Devion ItemDatabase for equipment is `CurveDash_Vaal_Reliquary` — equipment regions are `MainHand` and `OffHand`.
+- `com.leopotam.ecslite.unityeditor` is **embedded** in `Packages/` (not pulled from git) because upstream uses `EndNameEditAction`, an error in Unity 6000.5. To go back to upstream, delete the folder and re-add the git URL to `manifest.json`.
+- Unity 6000.5 makes the int instance-ID APIs (`GetInstanceID`, `InstanceIDToObject`, `EndNameEditAction`) compile errors — use `GetEntityId()` / `EditorUtility.EntityIdToObject` / `AssetCreationEndAction`. Devion Games scripts were patched for this; re-importing Devion will revert those fixes.
+- URP 17.5 removed the compatibility-mode `ScriptableRenderPass.Execute` / `OnCameraSetup`; render features must implement `RecordRenderGraph` only.
 - VFX and monster GameObjects use Zenject pools (`VfxPoolManager`) — do not Destroy them directly; return them to the pool.

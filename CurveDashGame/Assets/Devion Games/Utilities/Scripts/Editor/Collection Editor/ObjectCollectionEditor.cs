@@ -10,7 +10,7 @@ namespace DevionGames
     {
         protected string m_ToolbarName;
 
-        protected int m_TargetInstanceID;
+        protected EntityId m_TargetInstanceID;
         protected string m_SerializedPropertyPath;
         protected SerializedObject m_SerializedObject;
         protected SerializedProperty m_SerializedProperty;
@@ -27,7 +27,7 @@ namespace DevionGames
         public ObjectCollectionEditor(string toolbar, SerializedObject serializedObject, SerializedProperty serializedProperty) {
             this.m_SerializedObject = serializedObject;
             this.m_SerializedProperty = serializedProperty;
-            this.m_TargetInstanceID = serializedObject.targetObject.GetInstanceID();
+            this.m_TargetInstanceID = serializedObject.targetObject.GetEntityId();
             this.m_SerializedPropertyPath = serializedProperty.propertyPath;
             this.m_ToolbarName = toolbar;
         }
@@ -108,13 +108,13 @@ namespace DevionGames
 
         private void OnPlayModeStateChanged(PlayModeStateChange playModeStateChange)
         {
-            this.m_SerializedObject = new SerializedObject(EditorUtility.InstanceIDToObject(this.m_TargetInstanceID));
+            this.m_SerializedObject = new SerializedObject(EditorUtility.EntityIdToObject(this.m_TargetInstanceID));
             this.m_SerializedProperty = this.m_SerializedObject.FindProperty(this.m_SerializedPropertyPath);
         }
 
         private void OnAfterAssemblyReload()
         {
-            this.m_SerializedObject = new SerializedObject(EditorUtility.InstanceIDToObject(this.m_TargetInstanceID));
+            this.m_SerializedObject = new SerializedObject(EditorUtility.EntityIdToObject(this.m_TargetInstanceID));
             this.m_SerializedProperty = this.m_SerializedObject.FindProperty(this.m_SerializedPropertyPath);
         }
 

@@ -29,7 +29,7 @@ namespace DevionGames.InventorySystem
             };
 
 
-            int index = EditorPrefs.GetInt("GeneratorIndex" + target.GetInstanceID().ToString(), -1);
+            int index = EditorPrefs.GetInt("GeneratorIndex" + target.GetEntityId().ToString(), -1);
             if (this.m_ItemGeneratorDataList.count > index)
             {
                 this.m_ItemGeneratorDataList.index = index;
@@ -123,7 +123,7 @@ namespace DevionGames.InventorySystem
 
         private void SelectGeneratorData(ReorderableList list)
         {
-            EditorPrefs.SetInt("GeneratorIndex" + target.GetInstanceID().ToString(), list.index);
+            EditorPrefs.SetInt("GeneratorIndex" + target.GetEntityId().ToString(), list.index);
             if(list.index > -1)
                 CreateModifierList("Modifiers", serializedObject, this.m_ItemGeneratorData.GetArrayElementAtIndex(list.index).FindPropertyRelative("modifiers"));
         }

@@ -39,7 +39,7 @@ namespace DevionGames
 				onSelectCallback = new ReorderableList.SelectCallbackDelegate (SelectMotion),
 				drawElementBackgroundCallback = new ReorderableList.ElementCallbackDelegate (DrawMotionBackground)
 			};
-			int motionIndex = EditorPrefs.GetInt ("MotionIndex" + target.GetInstanceID ().ToString (), -1);
+			int motionIndex = EditorPrefs.GetInt ("MotionIndex" + target.GetEntityId ().ToString (), -1);
 			if (this.m_MotionList.count > motionIndex) {
 				this.m_MotionList.index = motionIndex;
 				SelectMotion (this.m_MotionList);
@@ -272,7 +272,7 @@ namespace DevionGames
 		private void SelectMotion (ReorderableList list)
 		{
 			this.m_RenameMotionIndex = -1;
-			EditorPrefs.SetInt ("MotionIndex" + target.GetInstanceID ().ToString (), list.index);
+			EditorPrefs.SetInt ("MotionIndex" + target.GetEntityId ().ToString (), list.index);
 		}
 
 		private void DrawSelectedMotion (MotionState motion)

@@ -139,10 +139,6 @@ namespace STG.CurveDash.RenderFeatures
                     });
                 }
             }
-
-            // Provide dummy overrides for old pipeline so it doesn't throw the warning
-            public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData) {}
-            public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData) {}
         }
     }
 }

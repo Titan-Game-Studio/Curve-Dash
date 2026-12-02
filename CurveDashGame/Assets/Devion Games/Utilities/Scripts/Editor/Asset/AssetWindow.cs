@@ -313,14 +313,14 @@ namespace DevionGames
             }
             AssetDatabase.Refresh();
             EditorPrefs.SetString("NewScriptToCreate", scriptName);
-            EditorPrefs.SetInt("AssetWindowID", GetInstanceID());
+            EditorPrefs.SetString("AssetWindowID", GetEntityId().ToString());
         }
 
         [UnityEditor.Callbacks.DidReloadScripts]
         protected static void OnScriptsReloaded()
         {
              string scriptName = EditorPrefs.GetString("NewScriptToCreate");
-             int windowID = EditorPrefs.GetInt("AssetWindowID");
+             string windowID = EditorPrefs.GetString("AssetWindowID");
             if (string.IsNullOrEmpty(scriptName))
             {
                 EditorPrefs.DeleteKey("NewScriptToCreate");
@@ -332,7 +332,7 @@ namespace DevionGames
              if (!EditorApplication.isPlayingOrWillChangePlaymode && !string.IsNullOrEmpty(scriptName) && type != null)
              {
                 AssetWindow[] windows = Resources.FindObjectsOfTypeAll<AssetWindow>();
-                AssetWindow window = windows.Where(x => x.GetInstanceID() == windowID).FirstOrDefault();
+                AssetWindow window = windows.Where(x => x.GetEntityId().ToString() == windowID).FirstOrDefault();
                 if (window != null) {
                     window.AddAsset(type);
                 }

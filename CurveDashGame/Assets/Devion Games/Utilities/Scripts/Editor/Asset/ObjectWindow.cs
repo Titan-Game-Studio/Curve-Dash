@@ -15,7 +15,7 @@ namespace DevionGames
         private SerializedProperty m_SerializedProperty;
 
         private GameObject m_GameObject;
-        private int m_ComponentInstanceID;
+        private EntityId m_ComponentInstanceID;
         private UnityEngine.Object m_Target;
         private string m_PropertyPath;
 
@@ -355,7 +355,7 @@ namespace DevionGames
             if (this.m_Target != null && this.m_Target is Component)
             {
                 this.m_GameObject = (this.m_Target as Component).gameObject;
-                this.m_ComponentInstanceID = (this.m_Target as Component).GetInstanceID();
+                this.m_ComponentInstanceID = (this.m_Target as Component).GetEntityId();
             }
         }
 
@@ -379,7 +379,7 @@ namespace DevionGames
             if (this.m_GameObject != null)
             {
                 Component[] components = this.m_GameObject.GetComponents(typeof(Component));
-                this.m_Target = Array.Find(components, x => x.GetInstanceID() == this.m_ComponentInstanceID);
+                this.m_Target = Array.Find(components, x => x.GetEntityId() == this.m_ComponentInstanceID);
             }
             this.m_SerializedObject = new SerializedObject(this.m_Target);
             this.m_SerializedProperty = this.m_SerializedObject.FindProperty(this.m_PropertyPath);

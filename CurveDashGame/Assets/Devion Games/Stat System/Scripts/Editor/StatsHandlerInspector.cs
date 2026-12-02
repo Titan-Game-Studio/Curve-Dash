@@ -26,14 +26,14 @@ namespace DevionGames.StatSystem
             this.m_EffectsList = CreateList("Effects", serializedObject, this.m_Effects);
             this.m_StatOverrides = serializedObject.FindProperty("m_StatOverrides");
 
-            int selectedStatIndex = EditorPrefs.GetInt("SelectedStatIndex." + target.GetInstanceID(), -1);
+            int selectedStatIndex = EditorPrefs.GetInt("SelectedStatIndex." + target.GetEntityId(), -1);
             this.m_StatList.index = selectedStatIndex;
         }
 
 
         protected virtual void OnDisable() {
             if (target == null) return;
-            EditorPrefs.SetInt("SelectedStatIndex." + target.GetInstanceID(),this.m_StatList.index) ;
+            EditorPrefs.SetInt("SelectedStatIndex." + target.GetEntityId(),this.m_StatList.index) ;
         }
 
         public override void OnInspectorGUI()

@@ -18,7 +18,7 @@ namespace DevionGames.InventorySystem
         protected AnimBool m_ShowCategoryCooldownOptions;
 
         private GameObject m_GameObject;
-        private int m_ComponentInstanceID;
+        private EntityId m_ComponentInstanceID;
         private UnityEngine.Object m_Target;
         private IList m_List;
         private string m_FieldName;
@@ -118,7 +118,7 @@ namespace DevionGames.InventorySystem
                 if (this.m_Target != null)
                     Undo.RecordObject(this.m_Target, "Item Action");
 
-                if (EditorTools.Titlebar((target.GetInstanceID()+i).ToString(),value, ElementContextMenu(this.m_List, i)))
+                if (EditorTools.Titlebar(target.GetEntityId().ToString() + "_" + i,value, ElementContextMenu(this.m_List, i)))
                 {
                     EditorGUI.indentLevel += 1;
                     EditorGUI.BeginDisabledGroup(true);
@@ -195,7 +195,7 @@ namespace DevionGames.InventorySystem
             if (this.m_Target is Component)
             {
                 this.m_GameObject = (this.m_Target as Component).gameObject;
-                this.m_ComponentInstanceID = (this.m_Target as Component).GetInstanceID();
+                this.m_ComponentInstanceID = (this.m_Target as Component).GetEntityId();
             }
         }
 
@@ -306,7 +306,7 @@ namespace DevionGames.InventorySystem
             if (this.m_GameObject != null)
             {
                 Component[] components = this.m_GameObject.GetComponents(typeof(Component));
-                this.m_Target = Array.Find(components, x => x.GetInstanceID() == this.m_ComponentInstanceID);
+                this.m_Target = Array.Find(components, x => x.GetEntityId() == this.m_ComponentInstanceID);
             }
 
             this.m_ElementType = Utility.GetType(this.m_ElementTypeName);
