@@ -115,6 +115,36 @@ All theme sprites are set in `Resources/UI/UITheme.asset` (built by *Curve-Dash/
 Before drawing something new, look for a Synty part first (`Assets/Synty/InterfaceFantasyWarriorHUD/Prefabs/`).
 Prefabs used at runtime are copied into `Resources/UI/` by an editor builder; never load from `Assets/Synty` at runtime.
 
+## 6b. Packages first
+
+**Use what the installed packs already provide before building anything by hand.** Order of preference:
+1. A Synty prefab or part (`Assets/Synty/InterfaceFantasyWarriorHUD/Prefabs/`), copied into `Resources/UI/` by an editor builder.
+2. A Synty sprite through `UITheme` / `UIKit`.
+3. Another installed pack (below).
+4. Only then a procedural element (plain `Image`, generated sprite), and say why in a code comment.
+
+| Need | Use |
+|---|---|
+| Buttons | `_CommonComponents/Button_FantasyWarrior_Simple01` (animated states) or `UIKit.Button` (themed) |
+| Labels / headers | `_CommonComponents/Label_FantasyWarrior_Header`, `_Body`, `_SemiBold` (TMP + Synty fonts) |
+| Sliders / bars | `_CommonComponents/Slider_FantasyWarrior_Horizontal` / `_Vertical`, `Player_Health_Equipment/*Bar*` |
+| Tooltip / info box | `Popups_Notifications/HUD_FantasyWarrior_Tooltip01` |
+| Choice lists | `Objectives_Story_Location/HUD_FantasyWarrior_Event_DialogueChoices01/02` |
+| Stat rows | `Player_Health_Equipment/HUD_FantasyWarrior_StatsList0x` + `StatsList_Item0x` |
+| Icon slots | HotBar items (`ActionBar/_Parts/Button_FantasyWarrior_HotBar_Item01..05`) |
+| Toasts / events | `Popups_Notifications`, `Log/HUD_FantasyWarrior_EventLog01` |
+| Stat icons | `Sprites/Icons_Stats` (48) |
+| Element icons (fire, cold, lightning, chaos …) | `Sprites/Icons_Elements` (18) |
+| Buff / debuff icons | `Sprites/Icons_Status` (111) |
+| Currency / resources | `Sprites/Icons_Resources` (165) |
+| Item type icons | `Sprites/Icons_Inventory` (62), `Sprites/Icons_Weapons` (400) |
+| Input hints | `Sprites/Icons_Input` (497) |
+| Screen FX (damage, heal) | `Prefabs/FullscreenFX` |
+| Frames / backgrounds (alternative style) | `Assets/GUI_Parts/Gui_parts` (frames, HP bar, mini frames) |
+| Inventory grid / drag and drop | GDS Inventory Framework (`Assets/GDS/`) |
+
+Every icon next to a stat, element or currency should come from these sets rather than a text-only label.
+
 ## 7. Layout: portrait and landscape
 
 - Decide with `Screen.height > Screen.width` when building (see `SkillsScreen.Refresh`).
