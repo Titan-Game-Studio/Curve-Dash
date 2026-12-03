@@ -467,7 +467,7 @@ namespace STG.CurveDash
             return list;
         }
 
-        // Character DPS breakdown, computed from the live stat sheet (same model as CharacterStatsPanel)
+        // Character DPS breakdown, computed from the live stat sheet (same model as CharacterScreen)
         // so the player sees the concrete payoff of socketing / swapping a gem without leaving the popup.
         private void BuildDpsSection()
         {

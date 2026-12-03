@@ -57,7 +57,8 @@ namespace STG.CurveDash.EditorTools
                 scaler.referenceResolution = new Vector2(1920f, 1080f);
                 scaler.matchWidthOrHeight = 0.5f;
 
-                var content = new GameObject("Content", typeof(RectTransform));
+                // Gameplay HUD follows the safe area (notch / punch-hole phones); title and results stay full screen.
+                var content = new GameObject("Content", typeof(RectTransform), typeof(SafeArea));
                 var crt = (RectTransform)content.transform;
                 crt.SetParent(root.transform, false);
                 crt.anchorMin = Vector2.zero;
@@ -75,7 +76,7 @@ namespace STG.CurveDash.EditorTools
 
                 // Top left: act / wave objectives. Top centre: boss bar.
                 Place("Objectives_Story_Location/HUD_FantasyWarrior_Objectives01", "Objectives", crt,
-                    new Vector2(0f, 1f), new Vector2(30f, -260f), 0.5f); // below the player panel
+                    new Vector2(0f, 1f), new Vector2(24f, -195f), 0.5f); // right under the player panel
                 Place("NPC_HealthBars_EnemyData/HUD_FantasyWarrior_Event_BossBar01", "BossBar", crt,
                     new Vector2(0.5f, 1f), new Vector2(0f, -40f), 0.8f); // top centre
 
@@ -114,13 +115,13 @@ namespace STG.CurveDash.EditorTools
         const float FlaskBarScale = 0.42f;
 
         /// <summary>
-        /// Flask bar at the bottom right, beside the skill bar: Synty Hotbar03 (level badge + diamond slots) cut down
+        /// Flask bar at the bottom left, beside the skill bar: Synty Hotbar03 (level badge + diamond slots) cut down
         /// to three slots. The badge shows the character level; each slot gets a dark radial overlay for missing charges.
         /// </summary>
         static void BuildFlaskBar(RectTransform parent, Transform bar)
         {
             var go = Place("ActionBar/HUD_FantasyWarrior_Hotbar03", "FlaskBar", parent,
-                new Vector2(1f, 0f), new Vector2(-24f, 40f), FlaskBarScale); // beside the skill bar
+                new Vector2(0f, 0f), new Vector2(96f, 40f), FlaskBarScale); // bottom left; the left scrollwork overhangs ~70px
             var slots = go.transform.Find("ActionBar");
             for (int i = slots.childCount - 1; i >= 0; i--)
             {
@@ -154,13 +155,13 @@ namespace STG.CurveDash.EditorTools
                 img.fillClockwise = false;
                 img.fillAmount = 0f;
             }
-            // Its drop shadow is sized for four slots; shrink the root to the remaining slots so it sits flush right.
+            // Its drop shadow is sized for four slots. The slots stay centred in the root: shift so they sit flush left.
             var shadow = go.transform.Find("SPR_Shadow");
             if (shadow != null) shadow.gameObject.SetActive(false);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slots);
             var root = (RectTransform)go.transform;
             float spare = root.rect.width - ((RectTransform)slots).rect.width; // slots stay centred in the root
-            root.anchoredPosition += new Vector2(spare * 0.5f * FlaskBarScale, 0f);
+            root.anchoredPosition -= new Vector2(spare * 0.5f * FlaskBarScale, 0f);
         }
 
         static GameObject Place(string prefab, string name, RectTransform parent, Vector2 anchor, Vector2 pos, float scale)

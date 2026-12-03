@@ -1054,6 +1054,7 @@ GameObject:
   - component: {fileID: 967253955}
   - component: {fileID: 967253957}
   - component: {fileID: 967253956}
+  - component: {fileID: 967253958}
   m_Layer: 5
   m_Name: Main UI
   m_TagString: Untagged
@@ -1123,6 +1124,18 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &967253958
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 967253954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: beb5b0b3ddc0f2f4b8afd088b2444306, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::STG.CurveDash.SafeArea
 --- !u!1 &980373842
 GameObject:
   m_ObjectHideFlags: 0

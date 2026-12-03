@@ -6,7 +6,7 @@ namespace STG.CurveDash
     /// <summary>
     /// Lightweight, allocation-free bridge that exposes the player's currently-active self-buffs
     /// (looping auras + active flask effects) to UI that lives outside the Zenject context — namely
-    /// <see cref="CharacterStatsPanel"/>, which self-instantiates and can't be injected.
+    /// <see cref="CharacterScreen"/>, which self-instantiates and can't be injected.
     ///
     /// The systems that OWN each buff push a live snapshot here every frame (<see cref="AuraSystem"/>
     /// for auras, <see cref="BeltFlaskService"/> for flasks); the panel simply reads the lists when it

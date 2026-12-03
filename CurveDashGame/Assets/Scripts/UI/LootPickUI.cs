@@ -111,7 +111,7 @@ namespace STG.CurveDash
             _canvas = UIKit.Canvas(transform, "LootPickCanvas", SortingOrder);
             _root = UIKit.Dim(_canvas.transform, 0.78f);
 
-            var panel = UIKit.Panel(_root, "Panel");
+            var panel = UIKit.Panel(SafeArea.Create(_root), "Panel");
             var prt = panel.rectTransform;
             prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
             prt.sizeDelta = new Vector2(1640f, 1030f); // landscape: three wide cards side by side

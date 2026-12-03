@@ -14,7 +14,7 @@ namespace STG.CurveDash
     /// </summary>
     public sealed class PlayerCalcService : IInitializable, IDisposable
     {
-        /// <summary>Static access for self-bootstrapped UI (e.g. CharacterStatsPanel) that has no injection.</summary>
+        /// <summary>Static access for self-bootstrapped UI (e.g. CharacterScreen) that has no injection.</summary>
         public static PlayerCalcService Current { get; private set; }
 
         /// <summary>Global switch: when false, combat keeps using the legacy damage formula.</summary>

@@ -34,12 +34,12 @@ namespace STG.CurveDash
             Canvas = UIKit.Canvas(transform, GetType().Name + "Canvas", SortingOrder);
             Root = UIKit.Dim(Canvas.transform, 0.75f);
 
-            var panel = UIKit.Panel(Root, "Panel");
+            var panel = UIKit.Panel(SafeArea.Create(Root), "Panel"); // the dim covers the notch, the panel avoids it
             var prt = panel.rectTransform;
             prt.anchorMin = new Vector2(0f, 0f);
             prt.anchorMax = new Vector2(1f, 1f);
-            prt.offsetMin = new Vector2(40f, 36f);
-            prt.offsetMax = new Vector2(-230f, -36f); // landscape: the menu column stays visible on the right
+            prt.offsetMin = new Vector2(40f, 30f);
+            prt.offsetMax = new Vector2(-40f, -30f);
             UIKit.Vertical(prt, 14f, new RectOffset(28, 28, 22, 26));
 
             var header = UIKit.Rect(prt, "Header", typeof(HorizontalLayoutGroup));

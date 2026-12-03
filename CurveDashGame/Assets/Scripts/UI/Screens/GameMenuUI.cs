@@ -29,6 +29,7 @@ namespace STG.CurveDash
         /// <summary>Screens reachable from the menu, top to bottom.</summary>
         static readonly List<(string label, Func<GameScreen> screen)> Entries = new List<(string, Func<GameScreen>)>
         {
+            ("Stats", () => CharacterScreen.Instance),
             ("Gear", () => EquipmentScreen.Instance),
         };
 
@@ -42,18 +43,21 @@ namespace STG.CurveDash
         {
             UIKit.EnsureEventSystem();
             _canvas = UIKit.Canvas(transform, "GameMenuCanvas", SortingOrder);
-            _column = UIKit.Rect(_canvas.transform, "Menu", typeof(VerticalLayoutGroup));
+            // A row of buttons in the top-right corner, inside the safe area (clear of notches).
+            var safe = SafeArea.Create(_canvas.transform);
+            _column = UIKit.Rect(safe, "Menu", typeof(HorizontalLayoutGroup));
             _column.anchorMin = _column.anchorMax = _column.pivot = new Vector2(1f, 1f);
-            _column.anchoredPosition = new Vector2(-24f, -230f);
-            _column.sizeDelta = new Vector2(170f, 0f);
-            UIKit.Vertical(_column, 14f);
+            _column.anchoredPosition = new Vector2(-20f, -20f);
+            _column.sizeDelta = new Vector2(0f, 84f);
+            UIKit.Horizontal(_column, 12f, null, false);
             var fitter = _column.gameObject.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             foreach (var (label, screen) in Entries)
             {
                 var get = screen;
-                UIKit.Button(_column, label, ButtonColor, () => Show(get()), 30, 96f);
+                var b = UIKit.Button(_column, label, ButtonColor, () => Show(get()), 28, 84f);
+                UIKit.Size(b, 160f, 84f);
             }
             _canvas.enabled = false;
         }
