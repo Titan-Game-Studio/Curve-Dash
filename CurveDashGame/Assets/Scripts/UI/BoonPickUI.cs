@@ -74,8 +74,7 @@ namespace STG.CurveDash
 
             var panel = UIKit.Panel(SafeArea.Create(_root), "Panel");
             var prt = panel.rectTransform;
-            prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(1500f, 820f);
+            _fit = UIKit.Fit(prt, 1500f, 820f); // shrinks to the 1080-wide portrait screen with a 20 margin
             UIKit.Vertical(prt, 16f, new RectOffset(30, 30, 26, 30));
 
             _title = UIKit.Header(prt, "Choose a Boon", 46);
@@ -98,8 +97,11 @@ namespace STG.CurveDash
             _toast.gameObject.SetActive(false);
         }
 
+        FitBox _fit;
+
         void Show(RunBoonService.Offer offer)
         {
+            _fit.MaxHeight = UIKit.Portrait ? 1000f : 820f; // narrow portrait cards need more height for the text
             _root.gameObject.SetActive(true);
             _title.text = offer.Source == WaveKind.Boss ? "Act Boss Defeated" : "Mini Boss Defeated";
             int taken = _service.Taken.Count;
@@ -114,13 +116,14 @@ namespace STG.CurveDash
             var color = BoonCatalog.RarityColor(boon.Rarity);
             var panel = UIKit.Panel(_cards, boon.Name, 0.9f);
             var rt = panel.rectTransform;
-            UIKit.Vertical(rt, 14f, new RectOffset(28, 28, 28, 28));
-            UIKit.Size(panel, flexibleWidth: 1f);
+            UIKit.Vertical(rt, 14f, new RectOffset(36, 36, 28, 28)); // text clear of the frame art
+            var le = UIKit.Size(panel, flexibleWidth: 1f);
+            le.minWidth = le.preferredWidth = 0f; // equal thirds whatever the text length
 
             UIKit.Size(UIKit.Text(rt, boon.Rarity.ToString().ToUpperInvariant(), 20, TextAnchor.MiddleCenter, color), minHeight: 30f);
-            var name = UIKit.Header(rt, boon.Name, 36);
+            var name = UIKit.Header(rt, boon.Name, UIKit.Portrait ? 32 : 36);
             name.color = color;
-            UIKit.Size(name, minHeight: 56f);
+            UIKit.Size(name, minHeight: 56f).preferredHeight = -1f; // long names wrap
 
             int have = _service.Stacks(boon);
             int max = Mathf.Max(1, boon.MaxStacks);
@@ -129,7 +132,7 @@ namespace STG.CurveDash
 
             _lines.Clear();
             ModText.Describe(boon.Mods, _lines);
-            var mods = UIKit.Text(rt, $"<color=#9bd88f>{string.Join("\n", _lines)}</color>", 26, TextAnchor.UpperCenter);
+            var mods = UIKit.Text(rt, $"<color=#9bd88f>{string.Join("\n", _lines)}</color>", UIKit.Portrait ? 24 : 26, TextAnchor.UpperCenter);
             UIKit.Size(mods, flexibleHeight: 1f);
 
             int i = index;

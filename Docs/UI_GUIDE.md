@@ -147,10 +147,10 @@ Every icon next to a stat, element or currency should come from these sets rathe
 
 ## 7. Layout: portrait and landscape
 
-- Decide with `Screen.height > Screen.width` when building (see `SkillsScreen.Refresh`).
+- Decide with `UIKit.Portrait` when building. `GameScreen` subclasses read `Portrait` in `Refresh`; the base class rebuilds the screen when the phone rotates.
 - **Landscape:** columns side by side (list left, details/inventory right).
 - **Portrait:** stack columns top → bottom; the primary content first; split height with `flexibleHeight` weights and `preferredHeight = 0`.
-- **Modals:** stretch horizontally with ≥ 20 margin and cap the width (`GemPickUI.MaxWidth` pattern); never a fixed `sizeDelta` wider than 1040.
+- **Modals:** stretch horizontally with ≥ 20 margin and cap the size with `UIKit.Fit(panel, maxW, maxH)`; never a fixed `sizeDelta` wider than 1040.
 - **Rows of cards:** equal widths: card `LayoutElement.preferredWidth = 0`, `flexibleWidth = 1`, `minWidth = 0`, otherwise the longest text wins.
 - Lists that can grow use `UIKit.Scroll` (ScrollRect + RectMask2D + ContentSizeFitter on Content).
 - HUD: bottom centre is the skill bar; flasks sit above it; objectives top left; menu buttons top right. Nothing else at the bottom edge.

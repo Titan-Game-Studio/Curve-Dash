@@ -74,13 +74,7 @@ namespace STG.CurveDash
 
             var panel = UIKit.Panel(SafeArea.Create(_root), "Panel");
             var prt = panel.rectTransform;
-            // Full width of the safe area up to 1500 (portrait phones are narrower), fixed height, centred.
-            prt.anchorMin = new Vector2(0f, 0.5f);
-            prt.anchorMax = new Vector2(1f, 0.5f);
-            prt.pivot = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(-40f, 900f);
-            var fitter = prt.gameObject.AddComponent<MaxWidth>();
-            fitter.Max = 1500f;
+            UIKit.Fit(prt, 1500f, 900f); // portrait phones are narrower: shrink with a 20 margin
             UIKit.Vertical(prt, 16f, new RectOffset(30, 30, 26, 30));
 
             UIKit.Size(UIKit.Header(prt, "Choose a Skill Gem", 46), minHeight: 64f);
@@ -150,20 +144,5 @@ namespace STG.CurveDash
         }
 
         void Hide() => _root.gameObject.SetActive(false);
-
-        /// <summary>Caps a stretched panel's width (keeps it centred) so it does not get too wide on landscape screens.</summary>
-        sealed class MaxWidth : MonoBehaviour
-        {
-            public float Max = 1500f;
-
-            void LateUpdate()
-            {
-                var rt = (RectTransform)transform;
-                var parent = rt.parent as RectTransform;
-                if (parent == null) return;
-                float inset = Mathf.Max(40f, parent.rect.width - Max);
-                if (!Mathf.Approximately(rt.sizeDelta.x, -inset)) rt.sizeDelta = new Vector2(-inset, rt.sizeDelta.y);
-            }
-        }
     }
 }

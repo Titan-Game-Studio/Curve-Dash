@@ -4,6 +4,11 @@ Review of every screen captured by **Curve-Dash/UI/Capture All Screens** (`Temp/
 1080×1920 and landscape 1920×1080, plus a phone landscape spot check at 2778×1284. Checked against
 [UI_GUIDE.md](UI_GUIDE.md). Review date: 2026-12-03.
 
+**Status (2026-12-03):** every 🔴 Critical item is fixed (rows marked ✅), along with a few 🟡 items. Fixes and
+shared helpers: `UIKit.Fit` / `FitBox` for modals, `UIKit.Portrait` and `GameScreen.Portrait` (screens rebuild on
+rotation), `UIKit.Scroll` for long lists, and `DebugTriggerSkin` for the SRDebugger square. The 🟡 and 🟢 items
+still open are next.
+
 Severity: 🔴 **Critical**: content is unreadable, clipped or can't be used. 🟡 **Moderate**: it works, but it breaks
 the guide or slows the player down. 🟢 **Minor**: polish.
 
@@ -19,9 +24,8 @@ too text-heavy. The installed icon sets (stats, elements, currencies) are barely
 
 ## Priority recommendations
 
-1. **Make every modal and screen fit in portrait** (Loot, Boon, Map, Stats, Gear, Tree). Use the `GemPickUI.MaxWidth`
-   stretch-and-cap pattern for modals, and the `SkillsScreen` portrait vertical stack for multi-column screens.
-   Consider moving `MaxWidth` into `UIKit` so every screen can share it. (UI_GUIDE §7)
+1. **Make every modal and screen fit in portrait** (Loot, Boon, Map, Stats, Gear, Tree). Use `UIKit.Fit` (stretch and cap)
+   for modals, and the `SkillsScreen` portrait vertical stack for multi-column screens. (UI_GUIDE §7)
 2. **Remove the grey or white square in the top-left corner** that shows on every capture. It covers the objectives
    banner. It is probably the SRDebugger trigger or an Image with no sprite.
 3. **Raise every text size to at least 18** and **every tap target to at least 88**: the HUD numbers, tree labels,
@@ -37,7 +41,7 @@ too text-heavy. The installed icon sets (stats, elements, currencies) are barely
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| A ~144-unit grey square (white on the HUD) sits in the top-left corner on every capture and overlaps the Act banner | 🔴 Critical | Find the object (likely the SRDebugger entry trigger or an empty `Image`). Hide it in release builds, or move it under the safe area and make it transparent |
+| A ~144-unit grey square (white on the HUD) sits in the top-left corner on every capture and overlaps the Act banner | ✅ Fixed | Find the object (likely the SRDebugger entry trigger or an empty `Image`). Hide it in release builds, or move it under the safe area and make it transparent |
 | The "ATK" / "AUTO" labels under the skill bar are cut off by the bottom screen edge and show through behind every modal | 🟡 Moderate | Move the labels above the slots, or raise the bar by at least 24. The HUD must stay inside `SafeArea` (§1) |
 | Screens use legacy `UnityEngine.UI.Text` and hand-built labels, not the Synty TMP `Label_*` prefabs | 🟢 Minor | Move new screens to the `_CommonComponents/Label_FantasyWarrior_*` prefabs. Move old ones when they are touched (§6b) |
 
@@ -54,19 +58,19 @@ too text-heavy. The installed icon sets (stats, elements, currencies) are barely
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| **Portrait:** three columns squeezed into 1080 units. Attribute names break mid-word ("Stren gth", "Dexter ity", "Intellige nce") | 🔴 Critical | Stack the columns in portrait: attributes, then offence, then defence. Each one scrolls (§7) |
-| **Portrait:** rows overlap each other (Life/Mana numbers, Evasion, "Uses per second"/"Critical chance", Cold/Lightning Resistance) | 🔴 Critical | Rows need `minHeight` with `preferredHeight = -1` and must sit in a `UIKit.Scroll` |
-| **Landscape (phone 2778×1284):** lists are cut off at the bottom with no scroll | 🔴 Critical | Same scroll fix. The canvas is only ~980 tall on phones (§1) |
-| A legacy "All Stats" list repeats the grouped values | 🟡 Moderate | Remove it, or fold it behind a "Details" toggle |
+| **Portrait:** three columns squeezed into 1080 units. Attribute names break mid-word ("Stren gth", "Dexter ity", "Intellige nce") | ✅ Fixed | Stack the columns in portrait: attributes, then offence, then defence. Each one scrolls (§7) |
+| **Portrait:** rows overlap each other (Life/Mana numbers, Evasion, "Uses per second"/"Critical chance", Cold/Lightning Resistance) | ✅ Fixed | Rows need `minHeight` with `preferredHeight = -1` and must sit in a `UIKit.Scroll` |
+| **Landscape (phone 2778×1284):** lists are cut off at the bottom with no scroll | ✅ Fixed | Same scroll fix. The canvas is only ~980 tall on phones (§1) |
+| A legacy "All Stats" list repeats the grouped values | ✅ Fixed | Remove it, or fold it behind a "Details" toggle |
 | Stat rows are text only | 🟡 Moderate | Use `StatsList_Item0x` rows with `Icons_Stats` icons, and `Icons_Elements` for the resistances (§6b) |
 
 ## 03 Gear (EquipmentScreen)
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| **Portrait:** the item detail panel shrinks to about 50 units wide and shows one word per line | 🔴 Critical | Stack it in portrait: paper doll on top, details below (or a `Tooltip01` popup on tap) |
+| **Portrait:** the item detail panel shrinks to about 50 units wide and shows one word per line | ✅ Fixed | Stack it in portrait: paper doll on top, details below (or a `Tooltip01` popup on tap) |
 | **Portrait:** the paper doll sits off-centre | 🟡 Moderate | Centre it in its column |
-| Flask cells are about 70 units, below the 88 minimum | 🟡 Moderate | Slots at least 88 (§5) |
+| Flask cells are about 70 units, below the 88 minimum | ✅ Fixed | Slots at least 88 (§5) |
 | **Landscape:** a large empty detail panel shows when nothing is selected | 🟢 Minor | Show a hint ("Tap an item to compare") or the character summary there |
 
 ## 04 Skills (SkillsScreen)
@@ -81,17 +85,17 @@ too text-heavy. The installed icon sets (stats, elements, currencies) are barely
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| **Portrait:** the tree viewport is only about 400 units wide, so nodes are clipped. The info panel takes half the width and is mostly empty | 🔴 Critical | Stack in portrait: the tree on top (weight about 0.7), the info panel below (about 0.3) |
-| Node labels are about 12–14 units and overlap the nodes ("W*rr*ior", "Ran*g*er", "Spell*b*lade", "Heart of *t*he Grove"). The top label "Overcharge" is clipped by the viewport | 🟡 Moderate | Labels at least 18, placed below the node with a dark backing (or drawn on hover/tap only). Pad the viewport so the outer nodes fit at the default zoom |
+| **Portrait:** the tree viewport is only about 400 units wide, so nodes are clipped. The info panel takes half the width and is mostly empty | ✅ Fixed | Stack in portrait: the tree on top (weight about 0.7), the info panel below (about 0.3) |
+| Node labels are about 12–14 units and overlap the nodes ("W*rr*ior", "Ran*g*er", "Spell*b*lade", "Heart of *t*he Grove"). The top label "Overcharge" is clipped by the viewport | ✅ Fixed | Labels at least 18, placed below the node with a dark backing (or drawn on hover/tap only). Pad the viewport so the outer nodes fit at the default zoom |
 | **Landscape:** the info panel is empty from "Tap a node…" down to the Reset button | 🟢 Minor | Show allocated totals or a short legend there. Use `Tooltip01` for the node details |
-| "Gold: 50" sits small under the Reset button, and it is the number that decides whether Reset is allowed | 🟡 Moderate | Show gold with an `Icons_Resources` coin icon at Body size, next to the Reset cost. Grey out Reset when gold is too low |
+| "Gold: 50" sits small under the Reset button, and it is the number that decides whether Reset is allowed | ✅ Fixed | Show gold with an `Icons_Resources` coin icon at Body size, next to the Reset cost. Grey out Reset when gold is too low |
 
 ## 06 Map Modifiers (MapModsScreen)
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| **Portrait:** fixed 500-unit cells × 2 columns plus the summary column overflow the 1080 width. The summary column is off-screen | 🔴 Critical | Portrait: one column of cards with `flexibleWidth`. The "Next run" summary goes above the list |
-| Card text wraps into the bottom frame ("…better loot *rarity*" overlaps the frame) | 🟡 Moderate | Cards size to their content (`minHeight` and padding of at least 24). No fixed cell height |
+| **Portrait:** fixed 500-unit cells × 2 columns plus the summary column overflow the 1080 width. The summary column is off-screen | ✅ Fixed | Portrait: one column of cards with `flexibleWidth`. The "Next run" summary goes above the list |
+| Card text wraps into the bottom frame ("…better loot *rarity*" overlaps the frame) | ✅ Fixed | Cards size to their content (`minHeight` and padding of at least 24). No fixed cell height |
 | The chosen state is only a tint plus a small "(on)" | 🟡 Moderate | Add a gold frame and a check icon (`Icons_Status`). Show "2 / 3 chosen" in the header |
 | **Landscape:** the grid leaves a large empty area at the bottom. The hint sits at the bottom of the summary with an empty middle | 🟢 Minor | Move the hint under the "Next run" header. Let the cards grow, or make them a scroll list |
 | Monster buffs vs rewards show only by red/green colour | 🟢 Minor | Add `Icons_Status` icons (skull / chest) so the meaning does not rest on colour alone (accessibility) |
@@ -100,9 +104,9 @@ too text-heavy. The installed icon sets (stats, elements, currencies) are barely
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| **Portrait:** the fixed 1640-unit panel overflows both sides. Cards, the currency bar and Reroll/Salvage are cut off | 🔴 Critical | Use the stretch + `MaxWidth` pattern. In portrait, stack the cards vertically or make a horizontal snap scroll |
-| **Landscape:** mod lists run under the craft-currency row and are hidden ("+16.29 Added Mana…", "…Critical Ch…") | 🔴 Critical | Put mods in a scroll area above the craft row, or move the craft row to the card's back/tooltip |
-| "Replaces Skyforth" overlaps "DPS -1 (-0.3%)" on the Titan Greaves card | 🟡 Moderate | Text needs `minHeight` with `preferredHeight = -1`. No fixed-height lines |
+| **Portrait:** the fixed 1640-unit panel overflows both sides. Cards, the currency bar and Reroll/Salvage are cut off | ✅ Fixed | Use the stretch + `MaxWidth` pattern. In portrait, stack the cards vertically or make a horizontal snap scroll |
+| **Landscape:** mod lists run under the craft-currency row and are hidden ("+16.29 Added Mana…", "…Critical Ch…") | ✅ Fixed | Put mods in a scroll area above the craft row, or move the craft row to the card's back/tooltip |
+| "Replaces Skyforth" overlaps "DPS -1 (-0.3%)" on the Titan Greaves card | ✅ Fixed | Text needs `minHeight` with `preferredHeight = -1`. No fixed-height lines |
 | Each card repeats the full currency row (Reforge 135, Empower 49, Refine 109), and the bottom bar shows the same counts again | 🟡 Moderate | Keep the counts only in the bottom bar. Give each card small craft buttons with an icon only |
 | One card shows an empty item frame (Heavy Club has no icon) | 🟡 Moderate | Fall back to an `Icons_Weapons` / `Icons_Inventory` sprite chosen by item type |
 
@@ -117,7 +121,7 @@ too text-heavy. The installed icon sets (stats, elements, currencies) are barely
 
 | Finding | Severity | Recommendation |
 |---|---|---|
-| **Portrait:** the fixed 1500-unit panel overflows, and the side cards are cut off | 🔴 Critical | Stretch + `MaxWidth`, equal-width cards (`preferredWidth = 0`), names that wrap |
+| **Portrait:** the fixed 1500-unit panel overflows, and the side cards are cut off | ✅ Fixed | Stretch + `MaxWidth`, equal-width cards (`preferredWidth = 0`), names that wrap |
 
 ---
 
