@@ -79,7 +79,7 @@ namespace STG.CurveDash
             canvas.sortingOrder = 30000; // draw above the game's UI
             var scaler = canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
             // Toggle button — top-right corner.

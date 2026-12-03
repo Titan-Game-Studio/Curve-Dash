@@ -54,7 +54,7 @@ namespace STG.CurveDash.EditorTools
                 canvas.sortingOrder = 480; // under popups / inventory, above the world
                 var scaler = root.GetComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1080f, 1920f);
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
                 scaler.matchWidthOrHeight = 0.5f;
 
                 var content = new GameObject("Content", typeof(RectTransform));
@@ -67,7 +67,7 @@ namespace STG.CurveDash.EditorTools
                 // Bottom: life / mana vials, XP bar, skill bar.
                 // ARPGBar02: life / mana globes, two stone dwarves, six skill slots under the XP bar.
                 var bar = Place("ActionBar/HUD_FantasyWarrior_ARPGBar02", "ARPGBar", crt,
-                    new Vector2(0.5f, 0f), new Vector2(0f, 30f), BarScale); // ~1050 wide with the globes
+                    new Vector2(0.5f, 0f), new Vector2(0f, 20f), BarScale); // ~800 wide with the globes
                 var xpLabel = bar.transform.Find("XPBar/Label_XP")?.GetComponent<TMP_Text>();
                 AddVialLabel(bar.transform, "Container_Left/HUD_Container", xpLabel);
                 AddVialLabel(bar.transform, "Container_Right/HUD_Container", xpLabel);
@@ -77,17 +77,17 @@ namespace STG.CurveDash.EditorTools
                 Place("Objectives_Story_Location/HUD_FantasyWarrior_Objectives01", "Objectives", crt,
                     new Vector2(0f, 1f), new Vector2(30f, -260f), 0.5f); // below the player panel
                 Place("NPC_HealthBars_EnemyData/HUD_FantasyWarrior_Event_BossBar01", "BossBar", crt,
-                    new Vector2(0.5f, 1f), new Vector2(0f, -560f), 0.95f); // below the objectives
+                    new Vector2(0.5f, 1f), new Vector2(0f, -40f), 0.8f); // top centre
 
                 // Centre: wave banner and level-up popup.
                 var banner = Place("Objectives_Story_Location/HUD_FantasyWarrior_Event_NewLocation01", "Banner", crt,
-                    new Vector2(0.5f, 0.5f), new Vector2(0f, 380f), 0.8f);
+                    new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), 0.7f);
                 banner.AddComponent<CanvasGroup>();
                 var bannerLayout = banner.GetComponent<VerticalLayoutGroup>();
                 if (bannerLayout != null) bannerLayout.childAlignment = TextAnchor.MiddleCenter;
                 foreach (var t in banner.GetComponentsInChildren<TMP_Text>(true)) t.alignment = TextAlignmentOptions.Center;
                 Place("Popups_Notifications/HUD_FantasyWarrior_Event_LevelUp01", "LevelUp", crt,
-                    new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), 0.7f);
+                    new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), 0.6f);
 
                 BuildTitle(root.transform);
                 BuildGameOver(root.transform);
@@ -109,18 +109,18 @@ namespace STG.CurveDash.EditorTools
             }
         }
 
-        const float BarScale = 0.6f;
+        const float BarScale = 0.46f;
         const int FlaskSlots = 3;
-        const float FlaskBarScale = 0.5f;
+        const float FlaskBarScale = 0.42f;
 
         /// <summary>
-        /// Flask bar at the bottom right, above the skill bar: Synty Hotbar03 (level badge + diamond slots) cut down
+        /// Flask bar at the bottom right, beside the skill bar: Synty Hotbar03 (level badge + diamond slots) cut down
         /// to three slots. The badge shows the character level; each slot gets a dark radial overlay for missing charges.
         /// </summary>
         static void BuildFlaskBar(RectTransform parent, Transform bar)
         {
             var go = Place("ActionBar/HUD_FantasyWarrior_Hotbar03", "FlaskBar", parent,
-                new Vector2(1f, 0f), new Vector2(-14f, 268f), FlaskBarScale);
+                new Vector2(1f, 0f), new Vector2(-24f, 40f), FlaskBarScale); // beside the skill bar
             var slots = go.transform.Find("ActionBar");
             for (int i = slots.childCount - 1; i >= 0; i--)
             {
@@ -185,7 +185,7 @@ namespace STG.CurveDash.EditorTools
             PlaceStretched("FullscreenOverlays/HUD_FantasyWarrior_Background_Dark", "Background", screen);
 
             var title = Place("Objectives_Story_Location/Screen_FantasyWarrior_ChapterTitle01", "Logo", screen,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 360f), 0.45f);
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 220f), 0.4f);
             // The prefab expects a full-screen parent (block anchored top-left); centre it and keep it static.
             var block = (RectTransform)title.transform.Find("ChapterTitle");
             if (block != null)
@@ -199,8 +199,8 @@ namespace STG.CurveDash.EditorTools
             SetText(title.transform, "Label_ChapterName", "CURVE DASH");
             var subtitle = FindText(title.transform, "Label_ChapterNumber");
 
-            Label(screen, "Label_Info", subtitle, new Vector2(0f, 120f), new Vector2(900f, 80f), 44f, "Character level 1");
-            Prompt(screen, "Tap to start", new Vector2(0f, -420f));
+            Label(screen, "Label_Info", subtitle, new Vector2(0f, 20f), new Vector2(900f, 80f), 44f, "Character level 1");
+            Prompt(screen, "Tap to start", new Vector2(0f, -300f));
         }
 
         static void BuildGameOver(Transform canvas)
@@ -209,14 +209,14 @@ namespace STG.CurveDash.EditorTools
             PlaceStretched("FullscreenOverlays/HUD_FantasyWarrior_Background_Dark", "Background", screen);
 
             var banner = Place("Timed/HUD_FantasyWarrior_Event_TimeUp01", "Banner", screen,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 360f), 0.55f);
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 280f), 0.45f);
             Freeze(banner);
             SetText(banner.transform, "Label_TimeUp", "YOU DIED");
 
             var template = FindText(banner.transform, "Label_TimeUp");
-            Label(screen, "Label_Summary", template, new Vector2(0f, 20f), new Vector2(900f, 420f), 48f,
+            Label(screen, "Label_Summary", template, new Vector2(0f, -20f), new Vector2(900f, 360f), 44f,
                 "Act 1  ·  Wave 1/10\nMonster level 1\nCharacter level 1\nScore 0");
-            Prompt(screen, "Tap to try again", new Vector2(0f, -420f));
+            Prompt(screen, "Tap to try again", new Vector2(0f, -330f));
         }
 
         /// <summary>Turns off a part's intro animator and makes every faded group fully visible.</summary>

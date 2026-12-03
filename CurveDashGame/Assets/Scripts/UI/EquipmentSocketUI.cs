@@ -109,7 +109,7 @@ namespace STG.CurveDash
             _canvas.sortingOrder = 31000; // above the inventory UI and the GemTreePanel overlay
             var scaler = canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
             // Full-screen dim backdrop that also closes the popup when tapped outside.

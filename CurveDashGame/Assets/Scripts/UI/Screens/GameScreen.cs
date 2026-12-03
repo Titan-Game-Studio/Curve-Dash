@@ -38,8 +38,8 @@ namespace STG.CurveDash
             var prt = panel.rectTransform;
             prt.anchorMin = new Vector2(0f, 0f);
             prt.anchorMax = new Vector2(1f, 1f);
-            prt.offsetMin = new Vector2(20f, 120f);
-            prt.offsetMax = new Vector2(-20f, -120f);
+            prt.offsetMin = new Vector2(40f, 36f);
+            prt.offsetMax = new Vector2(-230f, -36f); // landscape: the menu column stays visible on the right
             UIKit.Vertical(prt, 14f, new RectOffset(28, 28, 22, 26));
 
             var header = UIKit.Rect(prt, "Header", typeof(HorizontalLayoutGroup));

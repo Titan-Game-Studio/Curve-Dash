@@ -114,7 +114,7 @@ namespace STG.CurveDash
             var panel = UIKit.Panel(_root, "Panel");
             var prt = panel.rectTransform;
             prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(1050f, 1500f);
+            prt.sizeDelta = new Vector2(1640f, 1030f); // landscape: three wide cards side by side
             UIKit.Vertical(prt, 18f, new RectOffset(26, 26, 26, 26));
 
             UIKit.Size(UIKit.Header(prt, "Choose Your Loot", 46), minHeight: 64f);
@@ -143,7 +143,7 @@ namespace STG.CurveDash
             trt.anchorMin = new Vector2(0f, 0.5f);
             trt.anchorMax = new Vector2(1f, 0.5f);
             trt.sizeDelta = new Vector2(-80f, 120f);
-            trt.anchoredPosition = new Vector2(0f, 260f);
+            trt.anchoredPosition = new Vector2(0f, 200f);
             _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
             _toast.gameObject.SetActive(false);
         }

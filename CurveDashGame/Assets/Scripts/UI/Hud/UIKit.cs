@@ -11,8 +11,8 @@ namespace STG.CurveDash
     /// </summary>
     public static class UIKit
     {
-        public const float ReferenceWidth = 1080f;
-        public const float ReferenceHeight = 1920f;
+        public const float ReferenceWidth = 1920f;
+        public const float ReferenceHeight = 1080f;
 
         public static void EnsureEventSystem()
         {

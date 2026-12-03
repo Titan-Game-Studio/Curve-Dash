@@ -12,6 +12,7 @@ namespace STG.CurveDash
     public class EquipmentScreen : GameScreen
     {
         const float Cell = 150f;
+        const float DollWidth = 960f, DollHeight = 900f, DollScale = 0.86f;
         static readonly Color CraftColor = new Color(0.16f, 0.22f, 0.34f, 1f);
 
         // Paper-doll layout: slot, centre position and size in cells (doll area is 960 x 900).
@@ -69,16 +70,30 @@ namespace STG.CurveDash
             UIKit.Clear(Body);
             if (_inventory == null) return;
 
-            var doll = UIKit.Rect(Body, "Doll");
-            UIKit.Size(doll, minHeight: 900f);
+            // Landscape: paper doll on the left, the selected item on the right, the wallet underneath.
+            var row = UIKit.Rect(Body, "Row", typeof(HorizontalLayoutGroup));
+            var hl = UIKit.Horizontal(row, 20f);
+            hl.childForceExpandHeight = true;
+            UIKit.Size(row, flexibleHeight: 1f);
+
+            var dollArea = UIKit.Rect(row, "DollArea");
+            UIKit.Size(dollArea, DollWidth * DollScale, flexibleHeight: 1f);
+            var doll = UIKit.Rect(dollArea, "Doll");
+            doll.anchorMin = doll.anchorMax = doll.pivot = new Vector2(0.5f, 0.5f);
+            doll.sizeDelta = new Vector2(DollWidth, DollHeight);
+            doll.localScale = Vector3.one * DollScale;
             foreach (var (slot, pos, size) in Layout) SlotCell(doll, slot, pos, size * Cell);
 
-            var details = UIKit.Panel(Body, "Details", 0.85f);
+            var side = UIKit.Rect(row, "Side", typeof(VerticalLayoutGroup));
+            UIKit.Vertical(side, 14f);
+            UIKit.Size(side, flexibleWidth: 1f, flexibleHeight: 1f);
+
+            var details = UIKit.Panel(side, "Details", 0.85f);
             UIKit.Vertical(details.rectTransform, 10f, new RectOffset(22, 22, 16, 16));
             UIKit.Size(details, flexibleHeight: 1f);
             FillDetails(details.rectTransform);
 
-            CurrencyBar(Body, _wallet);
+            CurrencyBar(Body, _wallet); // full width under both columns
         }
 
         void SlotCell(RectTransform parent, EquipmentSlot slot, Vector2 pos, Vector2 size)
