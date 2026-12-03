@@ -236,7 +236,7 @@ namespace STG.CurveDash
                             }
                             if (playerViewComponent != null)
                             {
-                                allAbilities.AddRange(playerViewComponent.GetEquippedArmorAbilities());
+                                allAbilities.AddRange(playerViewComponent.GetMainSkillLinks());
                             }
                             
                             foreach (var ab in allAbilities)
@@ -331,7 +331,7 @@ namespace STG.CurveDash
                                      }
                                      if (playerViewComponent != null)
                                      {
-                                         allHitAbilities.AddRange(playerViewComponent.GetEquippedArmorAbilities());
+                                         allHitAbilities.AddRange(playerViewComponent.GetMainSkillLinks());
                                      }
 
                                      foreach (var ab in allHitAbilities)
@@ -476,7 +476,7 @@ namespace STG.CurveDash
                                              if (wa != null) abilitiesForMana.AddRange(wa);
                                          }
                                          if (playerViewComponent != null)
-                                             abilitiesForMana.AddRange(playerViewComponent.GetEquippedArmorAbilities());
+                                             abilitiesForMana.AddRange(playerViewComponent.GetMainSkillLinks());
 
                                          foreach (var ab in abilitiesForMana)
                                          {
@@ -530,7 +530,7 @@ namespace STG.CurveDash
                 var wa = combat.CurrentWeapon.GetAbilities();
                 if (wa != null) _abilityScratch.AddRange(wa);
             }
-            if (view != null) _abilityScratch.AddRange(view.GetEquippedArmorAbilities());
+            if (view != null) _abilityScratch.AddRange(view.GetMainSkillLinks());
             return _calc.GetPrimarySkill(_abilityScratch);
         }
 
@@ -633,7 +633,7 @@ namespace STG.CurveDash
                 }
                 if (playerViewComponent != null)
                 {
-                    foreach (var ab in playerViewComponent.GetEquippedArmorAbilities())
+                    foreach (var ab in playerViewComponent.GetMainSkillLinks())
                     {
                         if (ab is PoEAbility poeAb && poeAb.SkillType != PoEAbilityType.Aura)
                         {
@@ -654,7 +654,7 @@ namespace STG.CurveDash
                     if (wa != null) allAbilitiesForDmg.AddRange(wa);
                 }
                 if (playerViewComponent != null)
-                    allAbilitiesForDmg.AddRange(playerViewComponent.GetEquippedArmorAbilities());
+                    allAbilitiesForDmg.AddRange(playerViewComponent.GetMainSkillLinks());
 
                 // Pick the first active (non-Aura) PoEAbility as the primary skill
                 PoEAbility primarySkill = null;
@@ -768,10 +768,10 @@ namespace STG.CurveDash
                 }
             }
 
-            // - Armor active skills
+            // - Main skill slot
             if (playerViewComponent != null)
             {
-                var armorAbilities = playerViewComponent.GetEquippedArmorAbilities();
+                var armorAbilities = playerViewComponent.GetMainSkillLinks();
                 foreach (var ab in armorAbilities)
                 {
                     if (ab is PoEAbility active && active.SkillType != PoEAbilityType.Aura)
@@ -860,7 +860,7 @@ namespace STG.CurveDash
                     if (combat.CurrentWeapon != null)
                         gemsToXP.AddRange(combat.CurrentWeapon.GetAbilities());
                     if (playerViewComponent != null)
-                        gemsToXP.AddRange(playerViewComponent.GetEquippedArmorAbilities());
+                        gemsToXP.AddRange(playerViewComponent.GetAllSkillAbilities());
 
                     var leveledUp = _gemLevelService.AddKillXP(gemsToXP);
                     foreach (var info in leveledUp)

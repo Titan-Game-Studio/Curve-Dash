@@ -7,14 +7,14 @@ using Zenject;
 namespace STG.CurveDash
 {
     /// <summary>
-    /// The two auto-cast skill slots (GDD §4). In arena mode the first active skill gem is the main attack
-    /// (<see cref="CombatSystem"/>); the next two active gems become slots that cast on their own cadence when
+    /// The auto-cast skill slots (GDD §4). In arena mode skill slot 1 of <see cref="SkillLoadoutService"/> is the main
+    /// attack (<see cref="CombatSystem"/>); the other open slots holding a non-aura skill cast on their own cadence when
     /// their <see cref="AutoCastRule"/> holds (preset from the gem's tags in Act 1), hitting targets chosen by the
     /// rule. Damage comes from the stat engine, so supports, gem level and gear all apply.
     /// </summary>
     public class AutoCastSystem : ITickable
     {
-        public const int SlotCount = 2;
+        public const int SlotCount = SkillLoadoutService.SlotCount - 1;
         /// <summary>Slots cast at most this often, whatever their use rate.</summary>
         const float MinInterval = 1.2f;
         /// <summary>A slot casts at this fraction of its own use rate, so it adds to the main attack instead of doubling it.</summary>
@@ -35,6 +35,7 @@ namespace STG.CurveDash
             public float Interval = MinInterval;
             public float Timer;
             public int Casts;
+            public readonly List<AbilityData> Links = new List<AbilityData>(); // the skill + its linked supports
             public bool Cooling; // true from a cast until the timer runs out (drives the skill bar sweep)
 
             public string Name => Definition != null ? Definition.DisplayName : Ability != null ? Ability.name : "";
@@ -53,6 +54,7 @@ namespace STG.CurveDash
         readonly CombatSystem combat;
         readonly PlayerCalcService calc;
         readonly PlayerStatService stats;
+        readonly SkillLoadoutService loadout;
 
         readonly EcsFilter playerFilter;
         readonly EcsFilter enemyFilter;
@@ -68,7 +70,8 @@ namespace STG.CurveDash
         public IReadOnlyList<Slot> Slots => _slots;
 
         public AutoCastSystem(EcsWorld world, GameSettings settings, GameStateService gameState, CombatSystem combat,
-            [InjectOptional] PlayerCalcService calc = null, [InjectOptional] PlayerStatService stats = null)
+            [InjectOptional] PlayerCalcService calc = null, [InjectOptional] PlayerStatService stats = null,
+            [InjectOptional] SkillLoadoutService loadout = null)
         {
             this.world = world;
             this.settings = settings;
@@ -76,6 +79,7 @@ namespace STG.CurveDash
             this.combat = combat;
             this.calc = calc;
             this.stats = stats;
+            this.loadout = loadout;
 
             playerFilter = world.Filter<PlayerComponent>().Inc<ViewLinkComponent>().Inc<PlayerCombatComponent>().End();
             enemyFilter = world.Filter<EnemyComponent>().Inc<ViewLinkComponent>().Exc<EnemyDeadEvent>().End();
@@ -86,7 +90,7 @@ namespace STG.CurveDash
 
         public void Tick()
         {
-            if (!settings.ArenaMode || calc == null)
+            if (!settings.ArenaMode || calc == null || loadout == null)
             {
                 Clear();
                 return;
@@ -111,22 +115,19 @@ namespace STG.CurveDash
 
         void SyncSlots(PlayerView view)
         {
-            _abilities.Clear();
-            var weapon = view.GetWeapon();
-            var wa = weapon?.GetAbilities();
-            if (wa != null) _abilities.AddRange(wa);
-            _abilities.AddRange(view.GetEquippedArmorAbilities());
-
-            // Actives in socket order: [0] is the main attack, [1] and [2] are the slots.
-            int found = 0, slot = 0;
-            foreach (var ab in _abilities)
+            // Skill slot 1 is the main attack; slots 2.. auto-cast their skill (auras are kept up by AuraSystem).
+            for (int i = 0; i < SlotCount; i++)
             {
-                if (!(ab is PoEAbility p) || p.SkillType == PoEAbilityType.Aura) continue;
-                if (found++ == 0) continue;
-                if (slot >= SlotCount) break;
-                Assign(slot++, p);
+                _abilities.Clear();
+                loadout.LinksOf(i + 1, _abilities);
+                if (_abilities.Count > 0 && _abilities[0] is PoEAbility p && p.SkillType != PoEAbilityType.Aura)
+                {
+                    Assign(i, p);
+                    _slots[i].Links.Clear();
+                    _slots[i].Links.AddRange(_abilities);
+                }
+                else _slots[i] = null;
             }
-            for (; slot < SlotCount; slot++) _slots[slot] = null;
 
             _owned.Clear();
             foreach (var s in _slots) if (s != null) _owned.Add(s.Ability);
@@ -135,7 +136,7 @@ namespace STG.CurveDash
             foreach (var s in _slots)
             {
                 if (s == null) continue;
-                s.Output = calc.GetSkill(s.Ability, _abilities);
+                s.Output = calc.GetSkill(s.Ability, s.Links);
                 float cadence = s.Output.UsesPerSecond > 0f ? 1f / (s.Output.UsesPerSecond * CadenceFactor) : MinInterval;
                 s.Interval = Mathf.Max(MinInterval, s.Definition.Cooldown, cadence);
             }

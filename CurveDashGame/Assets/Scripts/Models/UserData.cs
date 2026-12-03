@@ -48,5 +48,9 @@ namespace STG.CurveDash
 
         // Gem level progression (ability.name → level + XP)
         public System.Collections.Generic.List<GemProgressEntry> GemProgress = new System.Collections.Generic.List<GemProgressEntry>();
+
+        // PoE 2 style skills (SkillLoadoutService): gems learned for good, and what sits in each skill slot.
+        public List<string> KnownGems = new List<string>();
+        public List<SkillSlotSave> SkillSlots = new List<SkillSlotSave>();
     }
 }
