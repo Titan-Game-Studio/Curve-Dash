@@ -60,6 +60,8 @@ namespace STG.CurveDash
             if (_toast != null && _toast.gameObject.activeSelf && Time.unscaledTime > _toastUntil) _toast.gameObject.SetActive(false);
         }
 
+        SkillLoadoutService _skills;
+
         void TryBind()
         {
             var c = GameInstaller.GlobalContainer;
@@ -72,6 +74,8 @@ namespace STG.CurveDash
             _service.OfferChanged += OnOfferChanged;
             _service.OfferClosed += OnOfferClosed;
             _service.Resolved += ShowToast;
+            _skills = c.TryResolve<SkillLoadoutService>();
+            if (_skills != null) _skills.Learned += ShowToast;
             if (_service.Current != null) OnOfferChanged(_service.Current);
         }
 
@@ -81,6 +85,7 @@ namespace STG.CurveDash
             _service.OfferChanged -= OnOfferChanged;
             _service.OfferClosed -= OnOfferClosed;
             _service.Resolved -= ShowToast;
+            if (_skills != null) _skills.Learned -= ShowToast;
         }
 
         void OnOfferChanged(LootOfferService.Offer offer)

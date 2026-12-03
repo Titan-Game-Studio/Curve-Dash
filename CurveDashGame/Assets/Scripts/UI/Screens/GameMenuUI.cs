@@ -31,6 +31,7 @@ namespace STG.CurveDash
         {
             ("Stats", () => CharacterScreen.Instance),
             ("Gear", () => EquipmentScreen.Instance),
+            ("Skills", () => SkillsScreen.Instance),
         };
 
         Canvas _canvas;

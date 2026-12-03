@@ -70,7 +70,9 @@ namespace STG.CurveDash
         void OnWaveChanged(WaveSystem waves)
         {
             if (waves.Loop == _lastLoop) return;
+            bool opened = waves.Loop > _lastLoop && _lastLoop >= 0;
             _lastLoop = waves.Loop;
+            if (opened) FillOpenedSlot();
             Changed?.Invoke();
         }
 
@@ -170,7 +172,7 @@ namespace STG.CurveDash
             if (_known.Contains(gem))
             {
                 _wallet?.Add(CraftCurrency.Reroll);
-                Learned?.Invoke($"{gem.ItemName} already known: +1 {CurrencyWallet.DisplayName(CraftCurrency.Reroll)}");
+                Learned?.Invoke($"{SkillsScreen.Name(gem)} already known: +1 {CurrencyWallet.DisplayName(CraftCurrency.Reroll)}");
                 return;
             }
 
@@ -178,7 +180,7 @@ namespace STG.CurveDash
             int placed = AutoPlace(gem);
             Save();
             Changed?.Invoke();
-            Learned?.Invoke(placed >= 0 ? $"Learned {gem.ItemName}  (slot {placed + 1})" : $"Learned {gem.ItemName}  (open Skills to use it)");
+            Learned?.Invoke(placed >= 0 ? $"Learned {SkillsScreen.Name(gem)}  (slot {placed + 1})" : $"Learned {SkillsScreen.Name(gem)}  (open Skills to use it)");
         }
 
         /// <summary>Puts an active gem in a slot (moving it if it sits elsewhere). Supports that no longer fit drop off.</summary>
@@ -251,6 +253,23 @@ namespace STG.CurveDash
                 return i;
             }
             return -1;
+        }
+
+        // An idle game should not leave a fresh slot empty: put the first unused learned skill in it.
+        void FillOpenedSlot()
+        {
+            EnsureLoaded();
+            int index = Unlocked - 1;
+            if (index <= 0 || _slots[index].Active != null) return;
+            foreach (var gem in _known)
+            {
+                if (IsSupport(gem) || IsEquipped(gem)) continue;
+                _slots[index].Active = gem;
+                Save();
+                Learned?.Invoke($"Skill slot {index + 1} opened: {SkillsScreen.Name(gem)}");
+                return;
+            }
+            Learned?.Invoke($"Skill slot {index + 1} opened");
         }
 
         // ------------------------------------------------------------------ persistence

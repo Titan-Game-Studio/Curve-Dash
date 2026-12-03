@@ -271,7 +271,7 @@ namespace STG.CurveDash
                                 int finalTargetEnemy = capturedTargetEnemy;
                                 bool originalTargetValid = false;
 
-                                if (healthPool.Has(capturedTargetEnemy) && !deadPool.Has(capturedTargetEnemy) && viewLinkPool.Has(capturedTargetEnemy))
+                                if (world.GetEntityGen(capturedTargetEnemy) > 0 && healthPool.Has(capturedTargetEnemy) && !deadPool.Has(capturedTargetEnemy) && viewLinkPool.Has(capturedTargetEnemy))
                                 {
                                     ref var enemyView = ref viewLinkPool.Get(capturedTargetEnemy);
                                     if (enemyView.Transform != null && currentPlayerView.Transform != null)
@@ -493,7 +493,8 @@ namespace STG.CurveDash
                                  bool isFirstTarget = true;
                                  foreach (var targetEntity in targetsToHit)
                                  {
-                                     if (healthPool.Has(targetEntity) && !deadPool.Has(targetEntity))
+                                     // The impact lands after the swing: an auto-cast skill may have killed and freed the target.
+                                     if (world.GetEntityGen(targetEntity) > 0 && healthPool.Has(targetEntity) && !deadPool.Has(targetEntity))
                                      {
                                          DealDamageToEnemy(capturedPlayerEntity, targetEntity, playerViewComponent, isFirstTarget && abilitiesAllowed);
                                          isFirstTarget = false;
