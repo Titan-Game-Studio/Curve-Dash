@@ -1,5 +1,7 @@
 namespace STG.CurveDash
 {
+    public enum EnemyRank { Normal = 0, MiniBoss = 1, Boss = 2 }
+
     public struct EnemyComponent
     {
         public MonsterData Data;
@@ -12,6 +14,9 @@ namespace STG.CurveDash
 
         public UnityEngine.Vector3 CurrentDirection;
         public float ZigzagTimer;
+
+        public EnemyRank Rank;   // set by WaveSystem; bosses get scaled HP and targeting priority
+        public int Wave;         // arena wave that spawned it (0 = not from a wave)
     }
 }
 

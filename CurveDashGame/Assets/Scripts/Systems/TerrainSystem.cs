@@ -30,9 +30,12 @@ namespace STG.CurveDash
 
             followingPlayerFilter = world.Filter<PlayerComponent>().Exc<FallingComponent>().End();
             
-            terrainView.transform.position = initialPosition;
+            terrainView.transform.position = new Vector3(0, GroundY, 0);
         }
         
+        // Arena mode: the plane is the walkable ground at the character's feet. Runner: a backdrop far below the blocks.
+        float GroundY => gameSettings.ArenaMode ? gameSettings.ArenaGroundY : initialPosition.y;
+
         public void Tick()
         {
             foreach (var followingBall in followingPlayerFilter)
@@ -40,7 +43,7 @@ namespace STG.CurveDash
                 ref var viewLinkComponent = ref viewLinkPool.Get(followingBall);
             
                 var targetPos = viewLinkComponent.Transform.position + initialPosition;
-                targetPos.y = -5f;
+                targetPos.y = GroundY;
                 terrainView.transform.position = targetPos;
                 
                 var pos = terrainView.transform.position;

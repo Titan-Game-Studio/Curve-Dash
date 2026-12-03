@@ -71,8 +71,7 @@ namespace STG.CurveDash
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _font = UITheme.Font; // Synty theme font (built-in fallback)
             EnsureEventSystem();
             BuildUI();
             ShowPopup(false);
@@ -131,6 +130,7 @@ namespace STG.CurveDash
             prt.sizeDelta = new Vector2(760f, 1180f);
             prt.anchoredPosition = Vector2.zero;
             _popup.GetComponent<Image>().color = new Color(0.07f, 0.08f, 0.12f, 0.98f);
+            UITheme.Panel(_popup.GetComponent<Image>());
 
             // Header (title + close button).
             _titleText = NewText(_popup.transform, "", 34, TextAnchor.UpperLeft);
@@ -139,6 +139,7 @@ namespace STG.CurveDash
             hrt.pivot = new Vector2(0.5f, 1f);
             hrt.offsetMin = new Vector2(28f, -84f); hrt.offsetMax = new Vector2(-110f, -24f);
             _titleText.raycastTarget = false;
+            UITheme.Header(_titleText);
 
             var close = CreateButton(_popup.transform, "✕", new Color(0.5f, 0.2f, 0.22f, 1f), () => ShowPopup(false));
             var crt = close.GetComponent<RectTransform>();
@@ -162,6 +163,7 @@ namespace STG.CurveDash
             _content.anchorMin = new Vector2(0f, 1f); _content.anchorMax = new Vector2(1f, 1f);
             _content.pivot = new Vector2(0.5f, 1f);
             _content.anchoredPosition = Vector2.zero;
+            _content.sizeDelta = Vector2.zero; // default 100 made the list 100px wider than the viewport (clipped both sides)
             var vlg = contentGO.GetComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(24, 24, 12, 12); // generous side padding so rich-text rows never clip at the mask edge
             vlg.spacing = 8f;
@@ -397,6 +399,7 @@ namespace STG.CurveDash
             label.color = Color.white; label.alignment = TextAnchor.MiddleCenter;
             label.supportRichText = true; label.raycastTarget = false;
             label.horizontalOverflow = HorizontalWrapMode.Wrap; label.verticalOverflow = VerticalWrapMode.Overflow;
+            UITheme.Button(go.GetComponent<Image>(), color);
             return go.GetComponent<Button>();
         }
 
@@ -419,6 +422,7 @@ namespace STG.CurveDash
             t.font = _font; t.fontSize = size; t.color = Color.white; t.supportRichText = true;
             t.alignment = anchor; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.text = text;
+            UITheme.Label(t);
             return t;
         }
 

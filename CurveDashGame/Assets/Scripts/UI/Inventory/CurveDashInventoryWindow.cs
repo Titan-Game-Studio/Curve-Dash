@@ -30,6 +30,7 @@ namespace STG.CurveDash
         private void Start()
         {
             if (store == null) store = CurveDashInventoryStore.Instance;
+            ApplyTheme();
             TryBind();
             if (store != null)
             {
@@ -44,6 +45,22 @@ namespace STG.CurveDash
         private void OnDestroy()
         {
             if (store != null) store.UiOpen.OnChange -= OnUiOpenChange;
+        }
+
+        /// <summary>Synty look: framed dark window, gold header, themed close button.</summary>
+        private void ApplyTheme()
+        {
+            var root = windowRoot != null ? windowRoot : gameObject;
+            UITheme.Panel(root.GetComponent<Image>());
+            var header = root.transform.Find("Header");
+            if (header != null) UITheme.Header(header.GetComponent<TMPro.TMP_Text>());
+            if (closeButton != null) UITheme.Button(closeButton.GetComponent<Image>(), new Color(0.55f, 0.22f, 0.24f, 1f));
+            // The bag grid's backdrop is a flat light grey; darken it to sit inside the panel.
+            if (bagView != null)
+            {
+                var grid = bagView.GetComponent<Image>();
+                if (grid != null) grid.color = new Color(0.07f, 0.06f, 0.05f, 0.85f);
+            }
         }
 
         private void TryBind()

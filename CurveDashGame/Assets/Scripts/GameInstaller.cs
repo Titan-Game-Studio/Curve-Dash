@@ -34,6 +34,8 @@ namespace STG.CurveDash
             // systems
             Container.BindInterfacesAndSelfTo<GemSocketService>().AsSingle();
             Container.Bind<GemLevelService>().AsSingle();
+            // Stat engine: player ModDB + cached skill/defence outputs, rebuilt on equipment or level change.
+            Container.BindInterfacesAndSelfTo<PlayerCalcService>().AsSingle().NonLazy();
             Container.Bind<BeltFlaskService>().AsSingle();
 
 
@@ -56,9 +58,13 @@ namespace STG.CurveDash
             Container.BindInterfacesAndSelfTo<ObjectSpawner>().AsSingle();
             Container.Bind<GameplayStrategiesProvider>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerMovementSystem>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AutoMoveSystem>().AsSingle(); // arena mode movement
+            Container.BindInterfacesAndSelfTo<WaveSystem>().AsSingle();     // arena mode waves
+            Container.BindInterfacesTo<ChunkDecorSystem>().AsSingle();      // arena mode scenery
             Container.BindInterfacesAndSelfTo<BlockSystem>().AsSingle();
             Container.BindInterfacesTo<FallingSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatSystem>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AutoCastSystem>().AsSingle(); // arena mode skill slots
             Container.BindInterfacesAndSelfTo<AuraSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<ItemPickupSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<TGS.Core.IAP.UnityIapService>().AsSingle();

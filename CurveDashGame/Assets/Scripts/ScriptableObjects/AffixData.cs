@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using STG.CurveDash.StatEngine;
 using UnityEngine;
 
 namespace STG.CurveDash
@@ -55,6 +56,12 @@ namespace STG.CurveDash
         [Tooltip("Hybrid affixes only: one band per AffixData.ExtraStats entry (aligned by index). " +
                  "Leave empty for single-stat affixes.")]
         public List<ValueRange> ExtraRanges = new List<ValueRange>();
+
+        [Tooltip("Stat-engine modifiers this tier grants (StatId, Op, Scope, Tags, Min..Max). When filled, these replace " +
+                 "the legacy Stat/ExtraStats bands. Fill automatically via Curve-Dash/Stat Engine/Migrate Affix Tiers.")]
+        public List<ModTemplate> Mods = new List<ModTemplate>();
+
+        public bool HasStructuredMods => Mods != null && Mods.Count > 0;
     }
 
     [CreateAssetMenu(fileName = "NewAffix", menuName = "Curve-Dash/Items/Affix Template")]
@@ -195,6 +202,69 @@ namespace STG.CurveDash
         {
             GetBand(tier, -1, out float min, out float max);
             return new StatModifier(Stat, RollValue(Stat, min, max), AffixName, TypeOfAffix);
+        }
+
+        // ------------------------------------------------------------------ stat engine
+
+        /// <summary>Stable id stored in saves (<see cref="RolledAffix.AffixId"/>): the asset name.</summary>
+        public string AffixId => name;
+
+        /// <summary>
+        /// Stat-engine templates for a tier: the authored <see cref="AffixTier.Mods"/>, or — for affixes not migrated yet —
+        /// templates derived from the legacy Stat/ExtraStats bands through <see cref="StatTypeBridge"/>.
+        /// </summary>
+        public List<ModTemplate> GetTemplates(AffixTier tier)
+        {
+            if (tier == null) return new List<ModTemplate>();
+            if (tier.HasStructuredMods) return tier.Mods;
+            return BuildLegacyTemplates(tier);
+        }
+
+        /// <summary>Legacy Stat/ExtraStats bands of a tier expressed as templates (used by the migration tool).</summary>
+        public List<ModTemplate> BuildLegacyTemplates(AffixTier tier)
+        {
+            var list = new List<ModTemplate>();
+            GetBand(tier, -1, out float pMin, out float pMax);
+            StatTypeBridge.AppendTemplates(Stat, pMin, pMax, list);
+            if (ExtraStats != null)
+            {
+                for (int i = 0; i < ExtraStats.Count; i++)
+                {
+                    GetBand(tier, i, out float min, out float max);
+                    StatTypeBridge.AppendTemplates(ExtraStats[i], min, max, list);
+                }
+            }
+            return list;
+        }
+
+        /// <summary>Tier by save index; index -1 or an affix without tiers resolves to the synthesized legacy tier.</summary>
+        public AffixTier GetTier(int tierIndex)
+        {
+            if (Tiers != null && Tiers.Count > 0)
+                return tierIndex >= 0 && tierIndex < Tiers.Count ? Tiers[tierIndex] : null;
+            foreach (var t in GetEligibleTiers(int.MaxValue)) return t;
+            return null;
+        }
+
+        /// <summary>Index of a tier inside <see cref="Tiers"/> (-1 for the synthesized legacy tier).</summary>
+        public int IndexOfTier(AffixTier tier) => Tiers != null ? Tiers.IndexOf(tier) : -1;
+
+        /// <summary>Rolls this affix on a tier into its saveable form.</summary>
+        public RolledAffix RollStructured(AffixTier tier)
+        {
+            var templates = GetTemplates(tier);
+            var values = ModTemplate.Roll(templates, () => Random.value);
+            return new RolledAffix(AffixId, IndexOfTier(tier), values);
+        }
+
+        /// <summary>Rebuilds the engine modifiers of a rolled affix. Returns false if the tier no longer exists.</summary>
+        public bool AppendModifiers(RolledAffix rolled, List<Modifier> output)
+        {
+            if (rolled == null) return false;
+            var tier = GetTier(rolled.TierIndex);
+            if (tier == null) return false;
+            ModTemplate.AppendModifiers(GetTemplates(tier), rolled.Values, output);
+            return true;
         }
 
         /// <summary>Legacy uniform roll over the legacy Min/Max range. Kept for older callers.</summary>

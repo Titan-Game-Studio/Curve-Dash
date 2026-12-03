@@ -32,6 +32,10 @@ MonoBehaviour:
     EnemyMask:
       serializedVersion: 2
       m_Bits: 512
+    ArenaMode: 1
+    ArenaGroundY: 0.5
+    AutoMoveSearchRadius: 30
+    Act: {fileID: 0}
   AudioPlayer:
     BallHitCrystalSound: {fileID: 8300000, guid: b6039e869b88dfe449ea7e1b11ca2a4c,
       type: 3}

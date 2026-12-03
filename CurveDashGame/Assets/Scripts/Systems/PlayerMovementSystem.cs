@@ -74,6 +74,8 @@ namespace STG.CurveDash
 
         public void ChangeDirection(int ball)
         {
+            if (gameSettings.ArenaMode) return; // arena: AutoMoveSystem steers, taps do nothing
+
             ref var viewLinkComponent = ref viewLinkPool.Get(ball);
             var position = viewLinkComponent.Transform.position;
 
@@ -119,6 +121,7 @@ namespace STG.CurveDash
             // ChangeDirection() is still callable externally so GameSystem can kick off the
             // auto-run the instant the game starts.
             if (!gameState.IsPlaying) return;
+            if (gameSettings.ArenaMode) return; // AutoMoveSystem drives the player in arena mode
 
             foreach (var ball in playerFilter)
                 Update(ball);
@@ -209,27 +212,7 @@ namespace STG.CurveDash
                 // Process collisions and triggers only if the player is actively moving
                 if (playerComponent.Direction != Vector3.zero)
                 {
-                    ProcessPickups(position);
-
-                    if (CheckCollisionWithObstacle(position, out int obstacle) && obstaclePool.Has(obstacle))
-                    {
-                        if (!obstacleHitTagPool.Has(obstacle))
-                        {
-                            obstacleHitTagPool.Add(obstacle);
-                            playerHitObstaclePool.Add(obstacle);
-                        }
-                    }
-
-                    if (CheckCollisionWithEnemy(position, out int enemy) && enemyPool.Has(enemy))
-                    {
-                        ref var enemyComp = ref enemyPool.Get(enemy);
-                        if (enemyComp.AttackCooldown <= 0f && !enemyComp.IsChargingAttack)
-                        {
-                            enemyComp.IsChargingAttack = true;
-                            enemyComp.AttackTimer = 0.5f;
-                            // UnityEngine.Debug.Log($"<color=orange>[EnemyAttack] Enemy {enemy} started charging attack!</color>");
-                        }
-                    }
+                    ProcessContacts(position);
 
                     if (CheckEntityUnder(position, out var block) && blockPool.Has(block))
                     {
@@ -263,6 +246,34 @@ namespace STG.CurveDash
             {
                 playerSize = playerComponent.Size;
                 playerTransform.GetChild(0).localScale = Vector3.one;
+            }
+        }
+
+        /// <summary>
+        /// Pickups, obstacle hits and enemy contact (starts the enemy's charge attack) around <paramref name="position"/>.
+        /// Shared with <see cref="AutoMoveSystem"/>.
+        /// </summary>
+        public void ProcessContacts(Vector3 position)
+        {
+            ProcessPickups(position);
+
+            if (CheckCollisionWithObstacle(position, out int obstacle) && obstaclePool.Has(obstacle))
+            {
+                if (!obstacleHitTagPool.Has(obstacle))
+                {
+                    obstacleHitTagPool.Add(obstacle);
+                    playerHitObstaclePool.Add(obstacle);
+                }
+            }
+
+            if (CheckCollisionWithEnemy(position, out int enemy) && enemyPool.Has(enemy))
+            {
+                ref var enemyComp = ref enemyPool.Get(enemy);
+                if (enemyComp.AttackCooldown <= 0f && !enemyComp.IsChargingAttack)
+                {
+                    enemyComp.IsChargingAttack = true;
+                    enemyComp.AttackTimer = 0.5f;
+                }
             }
         }
 

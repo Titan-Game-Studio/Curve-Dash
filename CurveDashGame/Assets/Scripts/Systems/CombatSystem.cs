@@ -2,11 +2,15 @@ using Leopotam.EcsLite;
 using UnityEngine;
 using Zenject;
 using System.Collections.Generic;
+using STG.CurveDash.StatEngine;
 
 namespace STG.CurveDash
 {
     public class CombatSystem : ITickable
     {
+        /// <summary>Player attack range resolved on the last combat tick (AutoMoveSystem stops inside it).</summary>
+        public static float LastAttackRange = 2f;
+
         private readonly EcsWorld world;
         
         private readonly EcsFilter playerFilter;
@@ -22,6 +26,9 @@ namespace STG.CurveDash
         private readonly PlayerStatService _playerStatService;
         private readonly BeltFlaskService _beltFlaskService;
         private readonly GameStateService _gameState;
+        private readonly PlayerCalcService _calc;
+        private readonly List<AbilityData> _abilityScratch = new List<AbilityData>();
+        private readonly float[] _enemyResist = new float[DamageTypes.Count];
 
         // World units the enemy is shoved per point of KnockbackForce rolled on the weapon.
         private const float KnockbackUnitsPerForce = 0.1f;
@@ -42,8 +49,10 @@ namespace STG.CurveDash
         // Fraction of elemental damage that lands after a resistance %. 30 res → 0.7; -20 res → 1.2.
         private static float ResistMultiplier(float resistPercent) => 1f - Mathf.Min(resistPercent, MaxResistance) / 100f;
 
-        public CombatSystem(EcsWorld world, GemLevelService gemLevelService, PlayerStatService playerStatService, BeltFlaskService beltFlaskService, GameStateService gameState)
+        public CombatSystem(EcsWorld world, GemLevelService gemLevelService, PlayerStatService playerStatService, BeltFlaskService beltFlaskService, GameStateService gameState,
+            [InjectOptional] PlayerCalcService calc = null)
         {
+            _calc = calc;
             this.world = world;
             _gemLevelService = gemLevelService;
             _playerStatService = playerStatService;
@@ -97,6 +106,7 @@ namespace STG.CurveDash
             foreach (var playerEntity in playerFilter)
             {
                 ref var combat = ref combatPool.Get(playerEntity);
+                PlayerView bridgedView = null;
 
                 // Bridge the equipped weapon (owned by PlayerView, updated on equip and on gem socket)
                 // into the ECS combat component every tick. After the equipment system moved into
@@ -108,6 +118,7 @@ namespace STG.CurveDash
                     {
                         var pv = weaponLink.Transform.GetComponent<PlayerView>();
                         if (pv != null) combat.CurrentWeapon = pv.GetWeapon();
+                        bridgedView = pv;
                     }
                 }
 
@@ -131,6 +142,13 @@ namespace STG.CurveDash
                     float dex = _playerStatService.GetPlayerStat().Dexterity;
                     attackSpeed *= 1f + dex * AttackSpeedPercentPerDexterity / 100f;
                 }
+
+                LastAttackRange = attackRange;
+
+                // Stat engine: the primary skill's cached use rate replaces weapon speed + dexterity scaling.
+                var engineSkill = EngineSkill(ref combat, bridgedView);
+                if (engineSkill != null && engineSkill.UsesPerSecond > 0f)
+                    attackSpeed = engineSkill.UsesPerSecond;
 
                 // Active flasks granting IncreasedAttackSpeed (value = % increase) multiply the real combat
                 // attack rate, not just the animation. Data-driven: any flask with such a Buffs entry works.
@@ -497,6 +515,35 @@ namespace STG.CurveDash
              }
          }
 
+        /// <summary>
+        /// Cached stat-engine output for the player's primary skill, or null when the engine is off/unavailable
+        /// (combat then falls back to the legacy formula).
+        /// </summary>
+        private SkillOutput EngineSkill(ref PlayerCombatComponent combat, PlayerView view)
+        {
+            if (_calc == null || !PlayerCalcService.UseForCombat) return null;
+            if (_playerStatService != null) _calc.SetLevel(_playerStatService.GetPlayerStat().Level);
+
+            _abilityScratch.Clear();
+            if (combat.CurrentWeapon != null)
+            {
+                var wa = combat.CurrentWeapon.GetAbilities();
+                if (wa != null) _abilityScratch.AddRange(wa);
+            }
+            if (view != null) _abilityScratch.AddRange(view.GetEquippedArmorAbilities());
+            return _calc.GetPrimarySkill(_abilityScratch);
+        }
+
+        private void FillEnemyResist(MonsterData enemy)
+        {
+            System.Array.Clear(_enemyResist, 0, _enemyResist.Length);
+            if (enemy == null) return;
+            _enemyResist[(int)DamageType.Lightning] = enemy.LightningResistance;
+            _enemyResist[(int)DamageType.Cold] = enemy.ColdResistance;
+            _enemyResist[(int)DamageType.Fire] = enemy.FireResistance;
+            _enemyResist[(int)DamageType.Chaos] = enemy.ChaosResistance;
+        }
+
          /// <summary>
          /// Refined damage-dealing function. Handles base weapon/unarmed damage, off-hand/shield bonus damage,
          /// critical hits, white flash visual feedback, and executions of weapon & off-hand PoE socketed abilities.
@@ -516,6 +563,21 @@ namespace STG.CurveDash
             // Crit bonus contributed by the active skill + its support gems (filled in step 3.5).
             float skillCritBonus = 0f;
 
+            // 0. Stat engine path: roll the cached SkillOutput (damage, crit, mitigation) for this hit.
+            var engineSkill = EngineSkill(ref combat, playerViewComponent != null ? playerViewComponent
+                : (playerView.Transform != null ? playerView.Transform.GetComponent<PlayerView>() : null));
+            if (engineSkill != null)
+            {
+                MonsterData engineEnemy = enemyPool.Has(enemyEntity) ? enemyPool.Get(enemyEntity).Data : null;
+                FillEnemyResist(engineEnemy);
+                var hit = HitRoller.Roll(engineSkill, _enemyResist, 0f, () => Random.value, _calc.Constants);
+                baseDamage = hit.PerType[(int)DamageType.Physical];
+                elementalDamage = hit.Damage - baseDamage;
+                totalDamage = hit.Damage;
+                isCrit = hit.Crit;
+            }
+            else
+            {
             // 1. Calculate Base Weapon or Unarmed Damage (physical)
             if (combat.CurrentWeapon != null)
             {
@@ -653,15 +715,13 @@ namespace STG.CurveDash
                 totalDamage *= critMultiplier;
             }
 
-            // 5. Subtract Health
-            targetHealth.CurrentHealth -= totalDamage;
+            } // end legacy damage path
 
-            // 5.5. Life Steal — return a % of damage dealt as life to the player
-            if (_playerStatService != null && combat.CurrentWeapon != null && combat.CurrentWeapon.LifeStealPercent > 0f)
-            {
-                float heal = totalDamage * combat.CurrentWeapon.LifeStealPercent / 100f;
-                if (heal > 0f) _playerStatService.AddLife(heal);
-            }
+            // 5. Damage, leech, death and hit feedback (shared with auto-cast slot hits).
+            float leechPercent = engineSkill != null
+                ? engineSkill.LifeLeech
+                : (combat.CurrentWeapon != null ? combat.CurrentWeapon.LifeStealPercent : 0f);
+            ApplyDamage(playerEntity, enemyEntity, playerViewComponent, totalDamage, isCrit, leechPercent);
 
             // 5.6. Knockback — shove the enemy away from the player along the ground plane
             if (combat.CurrentWeapon != null && combat.CurrentWeapon.KnockbackForce > 0f)
@@ -687,46 +747,6 @@ namespace STG.CurveDash
             else
             {
                 Debug.Log($"[Combat] Player dealt {totalDamage:F1} damage (Phys: {baseDamage:F1} + Offhand: {offhandBonus:F1} + Elem: {elementalDamage:F1}) to enemy! HP left: {targetHealth.CurrentHealth:F1}");
-            }
-
-            // 6. Handle Enemy Death — restore flask charges + give gem XP
-            if (targetHealth.CurrentHealth <= 0)
-            {
-                deadPool.Add(enemyEntity);
-                _beltFlaskService?.OnEnemyKilled();
-
-                if (_gemLevelService != null)
-                {
-                    var gemsToXP = new List<AbilityData>();
-                    if (combat.CurrentWeapon != null)
-                        gemsToXP.AddRange(combat.CurrentWeapon.GetAbilities());
-                    if (playerViewComponent != null)
-                        gemsToXP.AddRange(playerViewComponent.GetEquippedArmorAbilities());
-
-                    var leveledUp = _gemLevelService.AddKillXP(gemsToXP);
-                    foreach (var info in leveledUp)
-                        Debug.Log($"<color=yellow>[GemLevel] Level up! {info}</color>");
-                }
-            }
-
-            // 7. Flash enemy white on damage
-            ref var targetEnemyView = ref viewLinkPool.Get(enemyEntity);
-            if (targetEnemyView.Transform != null)
-            {
-                var monsterView = targetEnemyView.Transform.GetComponent<STG.CurveDash.Views.MonsterView>();
-                if (monsterView != null)
-                {
-                    monsterView.FlashWhite(0.25f);
-                    monsterView.SetHealth(targetHealth.CurrentHealth, targetHealth.MaxHealth);
-                }
-
-                // Floating damage number above the enemy (orange + "!" on crit, white otherwise).
-                // Small horizontal jitter so multiple projectile hits on the same enemy show as
-                // separate numbers instead of stacking on the exact same spot.
-                Vector3 dmgPopPos = targetEnemyView.Transform.position + Vector3.up * 2.0f
-                                  + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.2f, 0.2f), 0f);
-                Color dmgColor = isCrit ? new Color(1f, 0.55f, 0f) : Color.white;
-                STG.CurveDash.Views.FloatingDamageNumber.Spawn(dmgPopPos, totalDamage, dmgColor, isCrit);
             }
 
             // 7. Auras are NOT triggered on hit anymore. They are persistent, duration-based
@@ -799,7 +819,7 @@ namespace STG.CurveDash
                     for (int i = 0; i < activeOffensiveSkills.Count; i++)
                     {
                         var skill = activeOffensiveSkills[i];
-                        if (skill != null)
+                        if (skill != null && !AutoCastSystem.Owns(skill))
                         {
                             Debug.Log($"<color=lime>[Combat] Chain cast {i + 1}/{activeOffensiveSkills.Count}: '{skill.AbilityName}'</color>");
                             skill.Execute(playerView.Transform.gameObject, targetFeetPosition);
@@ -807,6 +827,84 @@ namespace STG.CurveDash
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Applies one resolved hit: subtracts life, leeches, handles the kill (flask charges, gem XP) and shows
+        /// the hit flash + damage number. Used by the main attack and by <see cref="ApplySkillHit"/>.
+        /// </summary>
+        private void ApplyDamage(int playerEntity, int enemyEntity, PlayerView playerViewComponent, float totalDamage, bool isCrit, float leechPercent)
+        {
+            ref var combat = ref combatPool.Get(playerEntity);
+            ref var targetHealth = ref healthPool.Get(enemyEntity);
+
+            // 5. Subtract Health
+            targetHealth.CurrentHealth -= totalDamage;
+
+            // 5.5. Life Steal — return a % of damage dealt as life to the player
+            if (_playerStatService != null && leechPercent > 0f)
+            {
+                float heal = totalDamage * leechPercent / 100f;
+                if (heal > 0f) _playerStatService.AddLife(heal);
+            }
+
+            // 6. Handle Enemy Death — restore flask charges + give gem XP
+            if (targetHealth.CurrentHealth <= 0)
+            {
+                deadPool.Add(enemyEntity);
+                _beltFlaskService?.OnEnemyKilled();
+
+                if (_gemLevelService != null)
+                {
+                    var gemsToXP = new List<AbilityData>();
+                    if (combat.CurrentWeapon != null)
+                        gemsToXP.AddRange(combat.CurrentWeapon.GetAbilities());
+                    if (playerViewComponent != null)
+                        gemsToXP.AddRange(playerViewComponent.GetEquippedArmorAbilities());
+
+                    var leveledUp = _gemLevelService.AddKillXP(gemsToXP);
+                    foreach (var info in leveledUp)
+                        Debug.Log($"<color=yellow>[GemLevel] Level up! {info}</color>");
+                }
+            }
+
+            // 7. Flash enemy white on damage
+            ref var targetEnemyView = ref viewLinkPool.Get(enemyEntity);
+            if (targetEnemyView.Transform != null)
+            {
+                var monsterView = targetEnemyView.Transform.GetComponent<STG.CurveDash.Views.MonsterView>();
+                if (monsterView != null)
+                {
+                    monsterView.FlashWhite(0.25f);
+                    monsterView.SetHealth(targetHealth.CurrentHealth, targetHealth.MaxHealth);
+                }
+
+                // Floating damage number above the enemy (orange + "!" on crit, white otherwise).
+                // Small horizontal jitter so multiple projectile hits on the same enemy show as
+                // separate numbers instead of stacking on the exact same spot.
+                Vector3 dmgPopPos = targetEnemyView.Transform.position + Vector3.up * 2.0f
+                                  + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.2f, 0.2f), 0f);
+                Color dmgColor = isCrit ? new Color(1f, 0.55f, 0f) : Color.white;
+                STG.CurveDash.Views.FloatingDamageNumber.Spawn(dmgPopPos, totalDamage, dmgColor, isCrit);
+            }
+
+        }
+
+        /// <summary>
+        /// Rolls <paramref name="skill"/> against one enemy (resists, crit, hit chance) and applies it.
+        /// For hits that don't come from the main attack, e.g. auto-cast slots. Returns false when nothing landed.
+        /// </summary>
+        public bool ApplySkillHit(int playerEntity, int enemyEntity, SkillOutput skill, PlayerView playerView)
+        {
+            if (skill == null || _calc == null) return false;
+            if (!combatPool.Has(playerEntity) || !healthPool.Has(enemyEntity) || deadPool.Has(enemyEntity)) return false;
+
+            MonsterData data = enemyPool.Has(enemyEntity) ? enemyPool.Get(enemyEntity).Data : null;
+            FillEnemyResist(data);
+            var hit = HitRoller.Roll(skill, _enemyResist, 0f, () => Random.value, _calc.Constants);
+            if (!hit.Hit || hit.Damage <= 0f) return false;
+            ApplyDamage(playerEntity, enemyEntity, playerView, hit.Damage, hit.Crit, skill.LifeLeech);
+            return true;
         }
 
         /// <summary>

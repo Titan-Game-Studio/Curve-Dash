@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using STG.CurveDash.Stats;
+using STG.CurveDash.StatEngine;
 
 namespace STG.CurveDash
 {
@@ -46,8 +47,7 @@ namespace STG.CurveDash
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _font = UITheme.Font; // Synty theme font (built-in fallback)
             EnsureEventSystem();
             BuildUI();
             SetOpen(false);
@@ -83,7 +83,7 @@ namespace STG.CurveDash
             scaler.matchWidthOrHeight = 0.5f;
 
             // Toggle button — top-right corner.
-            var btn = CreateButton(canvas.transform, "☰ Stats", Toggle);
+            var btn = CreateButton(canvas.transform, "Stats", Toggle);
             var brt = btn.GetComponent<RectTransform>();
             brt.anchorMin = brt.anchorMax = new Vector2(1f, 1f);
             brt.pivot = new Vector2(1f, 1f);
@@ -100,6 +100,7 @@ namespace STG.CurveDash
             prt.sizeDelta = new Vector2(414f, 1180f); // ~2/3 of the previous width
             prt.anchoredPosition = new Vector2(-24f, 0f);
             _panel.GetComponent<Image>().color = new Color(0.06f, 0.07f, 0.10f, 0.65f); // more translucent
+            UITheme.Panel(_panel.GetComponent<Image>(), 0.88f);
 
             // Viewport (masked) inside the panel with a small inset border.
             var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
@@ -169,6 +170,7 @@ namespace STG.CurveDash
             label.fontStyle = FontStyle.Bold;
             label.color = Color.white;
             label.alignment = TextAnchor.MiddleCenter;
+            UITheme.Button(go.GetComponent<Image>(), new Color(0.15f, 0.45f, 0.85f, 0.95f));
             return button;
         }
 
@@ -251,6 +253,14 @@ namespace STG.CurveDash
             float shield = GetVal(handler, "Shield");
             float ehp    = life + shield;
 
+            // Stat engine numbers win when available (PoB-style: mitigation-weighted EHP, real skill DPS).
+            var calc = PlayerCalcService.Current;
+            if (calc != null)
+            {
+                dps = calc.DisplaySkill().Dps;
+                ehp = calc.Defence.EffectiveHitPool;
+            }
+
             AppendHeader("Summary");
             _sb.Append("<color=#cfd2dc>DPS:</color>  <b><color=#ffd24d>").Append(dps.ToString("0")).Append("</color></b>\n");
             _sb.Append("<color=#cfd2dc>Effective HP:</color>  <b>").Append(ehp.ToString("0")).Append("</b>");
@@ -258,6 +268,45 @@ namespace STG.CurveDash
                 _sb.Append("  <size=20><color=#8a8f9c>(").Append(life.ToString("0")).Append(" + ")
                    .Append(shield.ToString("0")).Append(" ES)</color></size>");
             _sb.Append("\n");
+
+            if (calc != null) AppendEngine(calc);
+        }
+
+        // Breakdown from the stat engine: the primary skill's hit and the defence layers behind EHP.
+        private void AppendEngine(PlayerCalcService calc)
+        {
+            var o = calc.DisplaySkill();
+            var d = calc.Defence;
+
+            float min = 0f, max = 0f;
+            for (int t = 0; t < DamageTypes.Count; t++) { min += o.Min[t]; max += o.Max[t]; }
+
+            AppendHeader("Skill: " + (string.IsNullOrEmpty(o.SkillId) ? "Attack" : o.SkillId));
+            Row("Hit", min.ToString("0") + "-" + max.ToString("0"));
+            for (int t = 0; t < DamageTypes.Count; t++)
+                if (o.Max[t] > 0f)
+                    _sb.Append("   <size=20><color=#8a8f9c>").Append(((DamageType)t).ToString()).Append(' ')
+                       .Append(o.Min[t].ToString("0")).Append('-').Append(o.Max[t].ToString("0")).Append("</color></size>\n");
+            Row("Uses / sec", o.UsesPerSecond.ToString("0.00"));
+            Row("Crit", o.CritChance.ToString("0.#") + "% x " + o.CritMultiplier.ToString("0") + "%");
+            if (o.HitChance < 1f) Row("Hit chance", (o.HitChance * 100f).ToString("0") + "%");
+            if (o.ManaCost > 0f) Row("Mana cost", o.ManaCost.ToString("0.#"));
+            if (o.LifeLeech > 0f) Row("Life leech", o.LifeLeech.ToString("0.#") + "%");
+
+            AppendHeader("Defence (engine)");
+            Row("Life / Mana / ES", d.Life.ToString("0") + " / " + d.Mana.ToString("0") + " / " + d.EnergyShield.ToString("0"));
+            Row("Str / Dex / Int", d.Strength.ToString("0") + " / " + d.Dexterity.ToString("0") + " / " + d.Intelligence.ToString("0"));
+            Row("Armour / Evasion", d.Armour.ToString("0") + " / " + d.Evasion.ToString("0"));
+            Row("Evade / Block", (d.EvadeChance * 100f).ToString("0") + "% / " + d.BlockChance.ToString("0") + "%");
+            Row("Resist F/C/L/Ch",
+                d.Resist[(int)DamageType.Fire].ToString("0") + " / " + d.Resist[(int)DamageType.Cold].ToString("0") + " / " +
+                d.Resist[(int)DamageType.Lightning].ToString("0") + " / " + d.Resist[(int)DamageType.Chaos].ToString("0"));
+            Row("Damage taken", (d.DamageTakenMultiplier * 100f).ToString("0") + "%");
+        }
+
+        private void Row(string name, string value)
+        {
+            _sb.Append("<color=#cfd2dc>").Append(name).Append(":</color>  <b>").Append(value).Append("</b>\n");
         }
 
         // Lists the player's currently-active self-buffs: looping auras (shown as persistent) and active

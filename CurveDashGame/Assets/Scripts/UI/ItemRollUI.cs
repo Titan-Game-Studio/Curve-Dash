@@ -42,8 +42,7 @@ namespace STG.CurveDash
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _font = UITheme.Font; // Synty theme font (built-in fallback)
             BuildUI();
             _root.SetActive(false);
         }
@@ -95,6 +94,7 @@ namespace STG.CurveDash
             var le = cell.GetComponent<LayoutElement>();
             le.preferredWidth = le.preferredHeight = le.minWidth = le.minHeight = 116f;
             cell.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.5f);
+            UITheme.Slot(cell.GetComponent<Image>());
 
             var iconGO = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             var irt = (RectTransform)iconGO.transform;
@@ -159,6 +159,7 @@ namespace STG.CurveDash
             prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
             prt.sizeDelta = new Vector2(720f, 100f);
             panel.GetComponent<Image>().color = new Color(0.07f, 0.08f, 0.12f, 0.98f);
+            UITheme.Panel(panel.GetComponent<Image>());
             var vl = panel.GetComponent<VerticalLayoutGroup>();
             vl.padding = new RectOffset(26, 26, 22, 22); vl.spacing = 14f;
             vl.childControlWidth = true; vl.childControlHeight = true; vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
@@ -187,6 +188,7 @@ namespace STG.CurveDash
             t.font = _font; t.fontSize = size; t.color = Color.white; t.supportRichText = true;
             t.alignment = anchor; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.text = text;
+            UITheme.Label(t);
             return t;
         }
     }

@@ -14,7 +14,7 @@ namespace STG.CurveDash
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (FindAnyObjectByType<ActionbarCooldownUI>() != null) return;
+            if (GameHud.Available || FindAnyObjectByType<ActionbarCooldownUI>() != null) return; // replaced by the Synty HUD
             var go = new GameObject("[SkillBarHUD]");
             DontDestroyOnLoad(go);
             go.AddComponent<ActionbarCooldownUI>();
