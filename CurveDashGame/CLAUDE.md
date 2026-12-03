@@ -69,6 +69,10 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 `ItemData` → `WeaponData` → `BowData` | `OneHandedWeaponData` | `TwoHandedWeaponData` | `OffHandData`
 Also: `ArmorItemData`, `GemItemData`, `CurrencyItemData`, `FlaskItemData`, `BeltItemData`.
 
+## UI rules
+
+Read **`../Docs/UI_GUIDE.md`** before building or changing any player-facing UI: type scale, spacing, colour and rarity sources, 88-unit touch targets, which Synty sprites to use, and portrait/landscape layout. Check changes with Curve-Dash/UI/Capture All Screens (both orientations); open problems are tracked in `../Docs/UI_Issues.md`.
+
 ## World Art (KUBIKOS)
 
 - Block-part skins, obstacles and clouds in `GameAssetCatalog` point to wrapper prefabs in `Assets/Prefabs/Kubikos/` (Tiles, Obstacles, Clouds). Each wrapper scales and positions a Kubikos URP prefab to match the footprint of the VoxBox asset it replaced. The wrappers are addressable.
