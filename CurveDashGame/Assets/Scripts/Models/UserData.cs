@@ -52,5 +52,9 @@ namespace STG.CurveDash
         // PoE 2 style skills (SkillLoadoutService): gems learned for good, and what sits in each skill slot.
         public List<string> KnownGems = new List<string>();
         public List<SkillSlotSave> SkillSlots = new List<SkillSlotSave>();
+
+        // Passive tree: the chosen class start node (-1 = not chosen yet) and the other allocated node ids.
+        public int PassiveStart = -1;
+        public List<int> PassiveNodes = new List<int>();
     }
 }

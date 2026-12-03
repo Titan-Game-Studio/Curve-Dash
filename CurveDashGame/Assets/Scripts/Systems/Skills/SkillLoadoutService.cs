@@ -89,8 +89,19 @@ namespace STG.CurveDash
             {
                 var waves = _waves ?? WaveSystem.Current;
                 int loop = waves != null ? waves.Loop : 0;
-                return Mathf.Clamp(StartingSlots + loop, 1, SlotCount);
+                return Mathf.Clamp(Mathf.Min(StartingSlots + loop, SlotCap), 1, SlotCount);
             }
+        }
+
+        /// <summary>Most slots that can open, lowered by passive keystones (see <see cref="PassiveTreeService"/>).</summary>
+        public int SlotCap { get; private set; } = SlotCount;
+
+        public void SetSlotCap(int cap)
+        {
+            cap = Mathf.Clamp(cap, 1, SlotCount);
+            if (cap == SlotCap) return;
+            SlotCap = cap;
+            Changed?.Invoke();
         }
 
         public bool IsUnlocked(int index) => index >= 0 && index < Unlocked;

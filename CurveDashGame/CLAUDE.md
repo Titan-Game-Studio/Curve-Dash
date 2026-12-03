@@ -45,6 +45,11 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 - Gems are not socketed in gear. `SkillLoadoutService` (Zenject singleton) owns the known gems and 6 skill slots: an active gem plus up to 3 linked supports each. Slot 1 is the main attack (`CombatSystem`), the others auto-cast (`AutoCastSystem`) or, for auras, stay up (`AuraSystem`). A run opens 3 slots and one more per act cleared.
 - Picking up a gem learns it (`ItemPickupSystem` → `Learn`). `PlayerView.GetMainSkillLinks` / `GetLinksFor` / `GetAllSkillAbilities` expose the slots to combat. `SkillsScreen` edits them.
 
+### Passive tree
+- Data: `Resources/PassiveTree.asset` (`PassiveTreeData`), built by menu Curve-Dash/Passive Tree/Build Starter Tree (`Editor/PassiveTreeBuilder.cs`, 58 nodes, Warrior/Ranger/Mage starts) and fine-tuned in Curve-Dash/Passive Tree Editor. Node ids are save keys: keep the builder's order stable.
+- `PassiveTreeService` (Zenject singleton) owns the class start and allocated nodes (`UserData.PassiveStart` / `PassiveNodes`). Points = level - 1. Edits stay pending until Confirm; refunds and full resets cost gold (`UserData.TotalCoins`) from level 20. Confirmed nodes go to `PlayerCalcService.SetPassives`; flat life/mana/armour/evasion/resistances are mirrored to the legacy character sheet. Keystone `TwoSlotsOnly` caps `SkillLoadoutService.SlotCap` at 2.
+- `PassiveTreeScreen` (menu button "Tree") with `PanZoomArea` (drag, pinch, wheel).
+
 ### Patched third-party code
 - `Assets/GDS/Core.UGUI/Views/Grid/GridBagView.cs` `Update` uses `Pointer.current` (the original used `Mouse.current`). Re-importing GDS reverts this.
 

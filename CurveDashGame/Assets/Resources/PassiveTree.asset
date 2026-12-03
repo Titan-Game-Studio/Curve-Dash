@@ -1,0 +1,1250 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0408fb2848b22f742810a11def8ad436, type: 3}
+  m_Name: PassiveTree
+  m_EditorClassIdentifier: Assembly-CSharp::STG.CurveDash.PassiveTreeData
+  Nodes:
+  - Id: 1
+    Name: Warrior
+    Type: 4
+    X: -182
+    Y: -105
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 2
+    Name: Ranger
+    Type: 4
+    X: 182
+    Y: -105
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 3
+    Name: Mage
+    Type: 4
+    X: -0
+    Y: 210
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 4
+    Name: Might
+    Type: 0
+    X: -292
+    Y: -67
+    IconId: 
+    Mods:
+    - Stat: 41
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 5
+    Name: Might
+    Type: 0
+    X: -409
+    Y: -94
+    IconId: 
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 6
+    Name: Might
+    Type: 0
+    X: -526
+    Y: -121
+    IconId: 
+    Mods:
+    - Stat: 41
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 7
+    Name: Might
+    Type: 0
+    X: -643
+    Y: -148
+    IconId: 
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 8
+    Name: Crushing Blows
+    Type: 1
+    X: -779
+    Y: -180
+    IconId: 
+    Mods:
+    - Stat: 41
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 9
+    Name: Bulwark
+    Type: 0
+    X: -205
+    Y: -219
+    IconId: 
+    Mods:
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 40
+      Max: 40
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 10
+    Name: Bulwark
+    Type: 0
+    X: -286
+    Y: -307
+    IconId: 
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 11
+    Name: Bulwark
+    Type: 0
+    X: -368
+    Y: -395
+    IconId: 
+    Mods:
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 40
+      Max: 40
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 12
+    Name: Bulwark
+    Type: 0
+    X: -450
+    Y: -483
+    IconId: 
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 13
+    Name: Stone Skin
+    Type: 1
+    X: -546
+    Y: -585
+    IconId: 
+    Mods:
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 120
+      Max: 120
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 30
+      Max: 30
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 14
+    Name: Strength
+    Type: 0
+    X: -294
+    Y: -170
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 15
+    Name: Strength
+    Type: 0
+    X: -407
+    Y: -235
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 16
+    Name: Strength
+    Type: 0
+    X: -520
+    Y: -300
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 17
+    Name: Strength
+    Type: 0
+    X: -632
+    Y: -365
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 18
+    Name: Narrow Path
+    Type: 2
+    X: -779
+    Y: -450
+    IconId: 
+    Mods:
+    - Stat: 120
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 121
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 40
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 1
+  - Id: 19
+    Name: Precision
+    Type: 0
+    X: 205
+    Y: -219
+    IconId: 
+    Mods:
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 20
+    Name: Precision
+    Type: 0
+    X: 286
+    Y: -307
+    IconId: 
+    Mods:
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 21
+    Name: Precision
+    Type: 0
+    X: 368
+    Y: -395
+    IconId: 
+    Mods:
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 22
+    Name: Precision
+    Type: 0
+    X: 450
+    Y: -483
+    IconId: 
+    Mods:
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 23
+    Name: Quick Draw
+    Type: 1
+    X: 546
+    Y: -585
+    IconId: 
+    Mods:
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 30
+      Max: 30
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 24
+    Name: Windstep
+    Type: 0
+    X: 292
+    Y: -67
+    IconId: 
+    Mods:
+    - Stat: 161
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 40
+      Max: 40
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 25
+    Name: Windstep
+    Type: 0
+    X: 409
+    Y: -94
+    IconId: 
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 26
+    Name: Windstep
+    Type: 0
+    X: 526
+    Y: -121
+    IconId: 
+    Mods:
+    - Stat: 161
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 40
+      Max: 40
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 27
+    Name: Windstep
+    Type: 0
+    X: 643
+    Y: -148
+    IconId: 
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 28
+    Name: Fleet Shadow
+    Type: 1
+    X: 779
+    Y: -180
+    IconId: 
+    Mods:
+    - Stat: 161
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 120
+      Max: 120
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 29
+    Name: Dexterity
+    Type: 0
+    X: 294
+    Y: -170
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 30
+    Name: Dexterity
+    Type: 0
+    X: 407
+    Y: -235
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 31
+    Name: Dexterity
+    Type: 0
+    X: 520
+    Y: -300
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 32
+    Name: Dexterity
+    Type: 0
+    X: 632
+    Y: -365
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 33
+    Name: Glass Arrow
+    Type: 2
+    X: 779
+    Y: -450
+    IconId: 
+    Mods:
+    - Stat: 40
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 35
+      Max: 35
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: -40
+      Max: -40
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 34
+    Name: Arcana
+    Type: 0
+    X: 88
+    Y: 287
+    IconId: 
+    Mods:
+    - Stat: 46
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 35
+    Name: Arcana
+    Type: 0
+    X: 123
+    Y: 402
+    IconId: 
+    Mods:
+    - Stat: 121
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 5
+      Max: 5
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 36
+    Name: Arcana
+    Type: 0
+    X: 158
+    Y: 516
+    IconId: 
+    Mods:
+    - Stat: 46
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 37
+    Name: Arcana
+    Type: 0
+    X: 193
+    Y: 631
+    IconId: 
+    Mods:
+    - Stat: 121
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 5
+      Max: 5
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 38
+    Name: Wild Current
+    Type: 1
+    X: 234
+    Y: 765
+    IconId: 
+    Mods:
+    - Stat: 46
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 121
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 39
+    Name: Inner Will
+    Type: 0
+    X: -88
+    Y: 287
+    IconId: 
+    Mods:
+    - Stat: 1
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 40
+    Name: Inner Will
+    Type: 0
+    X: -123
+    Y: 402
+    IconId: 
+    Mods:
+    - Stat: 167
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 41
+    Name: Inner Will
+    Type: 0
+    X: -158
+    Y: 516
+    IconId: 
+    Mods:
+    - Stat: 1
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 42
+    Name: Inner Will
+    Type: 0
+    X: -193
+    Y: 631
+    IconId: 
+    Mods:
+    - Stat: 167
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 43
+    Name: Inner Ward
+    Type: 1
+    X: -234
+    Y: 765
+    IconId: 
+    Mods:
+    - Stat: 167
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 1
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 40
+      Max: 40
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 44
+    Name: Intelligence
+    Type: 0
+    X: -0
+    Y: 340
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 45
+    Name: Intelligence
+    Type: 0
+    X: -0
+    Y: 470
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 46
+    Name: Intelligence
+    Type: 0
+    X: -0
+    Y: 600
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 47
+    Name: Intelligence
+    Type: 0
+    X: -0
+    Y: 730
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 48
+    Name: Overcharge
+    Type: 2
+    X: -0
+    Y: 900
+    IconId: 
+    Mods:
+    - Stat: 40
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: -30
+      Max: -30
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 49
+    Name: Heart of the Grove
+    Type: 1
+    X: 0
+    Y: 0
+    IconId: 
+    Mods:
+    - Stat: 23
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 5
+      Max: 5
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 50
+    Name: Versatility
+    Type: 0
+    X: -145
+    Y: -251
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 51
+    Name: Skirmisher
+    Type: 1
+    X: 0
+    Y: -340
+    IconId: 
+    Mods:
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 60
+      Max: 60
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 161
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 60
+      Max: 60
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 52
+    Name: Versatility
+    Type: 0
+    X: 145
+    Y: -251
+    IconId: 
+    Mods:
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 53
+    Name: Versatility
+    Type: 0
+    X: 290
+    Y: 0
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 54
+    Name: Charged Shots
+    Type: 1
+    X: 294
+    Y: 170
+    IconId: 
+    Mods:
+    - Stat: 46
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 55
+    Name: Versatility
+    Type: 0
+    X: 145
+    Y: 251
+    IconId: 
+    Mods:
+    - Stat: 21
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 56
+    Name: Versatility
+    Type: 0
+    X: -145
+    Y: 251
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 57
+    Name: Spellblade
+    Type: 1
+    X: -294
+    Y: 170
+    IconId: 
+    Mods:
+    - Stat: 40
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  - Id: 58
+    Name: Versatility
+    Type: 0
+    X: -290
+    Y: -0
+    IconId: 
+    Mods:
+    - Stat: 22
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 20
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+    Rule: 0
+  Edges:
+  - A: 1
+    B: 4
+  - A: 4
+    B: 5
+  - A: 5
+    B: 6
+  - A: 6
+    B: 7
+  - A: 7
+    B: 8
+  - A: 1
+    B: 9
+  - A: 9
+    B: 10
+  - A: 10
+    B: 11
+  - A: 11
+    B: 12
+  - A: 12
+    B: 13
+  - A: 1
+    B: 14
+  - A: 14
+    B: 15
+  - A: 15
+    B: 16
+  - A: 16
+    B: 17
+  - A: 17
+    B: 18
+  - A: 2
+    B: 19
+  - A: 19
+    B: 20
+  - A: 20
+    B: 21
+  - A: 21
+    B: 22
+  - A: 22
+    B: 23
+  - A: 2
+    B: 24
+  - A: 24
+    B: 25
+  - A: 25
+    B: 26
+  - A: 26
+    B: 27
+  - A: 27
+    B: 28
+  - A: 2
+    B: 29
+  - A: 29
+    B: 30
+  - A: 30
+    B: 31
+  - A: 31
+    B: 32
+  - A: 32
+    B: 33
+  - A: 3
+    B: 34
+  - A: 34
+    B: 35
+  - A: 35
+    B: 36
+  - A: 36
+    B: 37
+  - A: 37
+    B: 38
+  - A: 3
+    B: 39
+  - A: 39
+    B: 40
+  - A: 40
+    B: 41
+  - A: 41
+    B: 42
+  - A: 42
+    B: 43
+  - A: 3
+    B: 44
+  - A: 44
+    B: 45
+  - A: 45
+    B: 46
+  - A: 46
+    B: 47
+  - A: 47
+    B: 48
+  - A: 1
+    B: 50
+  - A: 50
+    B: 51
+  - A: 51
+    B: 52
+  - A: 52
+    B: 2
+  - A: 51
+    B: 49
+  - A: 2
+    B: 53
+  - A: 53
+    B: 54
+  - A: 54
+    B: 55
+  - A: 55
+    B: 3
+  - A: 54
+    B: 49
+  - A: 3
+    B: 56
+  - A: 56
+    B: 57
+  - A: 57
+    B: 58
+  - A: 58
+    B: 1
+  - A: 57
+    B: 49
+  StartNodes: 010000000200000003000000
+  NextId: 59
