@@ -521,20 +521,20 @@ namespace STG.CurveDash
 
         // ------------------------------------------------------------------ helpers
 
-        /// <summary>A Hotbar03 slot in the flask bar: icon, a radial charge overlay and the hotkey tag.</summary>
+        /// <summary>A HotBar01 slot in the flask bar: icon, a radial charge overlay and the hotkey number.</summary>
         static SkillItem BindFlask(Transform item)
         {
+            var hotkey = FindDeep<Transform>(item, "Input_Hotkey");
             var s = new SkillItem
             {
                 Root = item.gameObject,
-                Icon = Find<Image>(item, "Item/Icon/ICON"),
-                CooldownFill = Find<Image>(item, "Item/Charge"),
-                Input = item.Find("Item/Input_Hotkey")?.gameObject,
-                InputLabel = Find<TMP_Text>(item, "Item/Input_Hotkey/Input"),
+                Icon = FindDeep<Image>(item, "ICON"),
+                CooldownFill = FindDeep<Image>(item, "Charge"),
+                Input = hotkey != null ? hotkey.gameObject : null,
+                InputLabel = hotkey != null ? hotkey.GetComponentInChildren<TMP_Text>(true) : null,
             };
             s.Cooldown = s.CooldownFill != null ? s.CooldownFill.gameObject : null;
-            var anim = item.GetComponent<Animator>();
-            if (anim != null) anim.enabled = false;
+            foreach (var anim in item.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
             if (s.InputLabel != null) s.InputLabel.textWrappingMode = TextWrappingModes.NoWrap;
             if (s.Icon != null) { s.Icon.enabled = false; s.Icon.color = Color.white; }
             if (s.Cooldown != null) s.Cooldown.SetActive(false);
