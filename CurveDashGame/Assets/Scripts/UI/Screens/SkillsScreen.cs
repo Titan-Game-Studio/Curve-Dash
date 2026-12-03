@@ -100,7 +100,9 @@ namespace STG.CurveDash
             {
                 var locked = Cell(row, "Locked", LockedColor, null);
                 UIKit.Size(locked, flexibleWidth: 1f);
-                UIKit.Text(locked.transform, $"<color=#6d7480>Opens after {index - SkillLoadoutService.StartingSlots + 1} more act(s)</color>", 22, TextAnchor.MiddleCenter);
+                string why = index >= _skills.SlotCap ? "Sealed by a keystone"
+                    : $"Opens after {index - SkillLoadoutService.StartingSlots + 1} more act(s)";
+                UIKit.Text(locked.transform, $"<color=#6d7480>{why}</color>", 22, TextAnchor.MiddleCenter);
                 return;
             }
 
