@@ -118,9 +118,10 @@ namespace STG.CurveDash
             var s = slot;
             button.onClick.AddListener(() => { _selected = s; _message = null; Refresh(); });
 
-            if (item?.Data?.Icon != null)
+            var sprite = item != null ? ItemTooltipText.IconOf(item.Data) : null;
+            if (sprite != null)
             {
-                var icon = UIKit.Icon(rt, item.Data.Icon, Mathf.Min(size.x, size.y) * 0.8f);
+                var icon = UIKit.Icon(rt, sprite, Mathf.Min(size.x, size.y) * 0.8f);
                 icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 icon.rectTransform.sizeDelta = size * 0.82f;
             }

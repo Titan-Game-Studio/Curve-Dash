@@ -101,14 +101,14 @@ namespace STG.CurveDash
             Bar(col, need > 0 ? (float)exp / need : 0f, UITheme.Gold);
 
             var attrs = BoxRow(col);
-            Box(attrs, "Strength", d.Strength.ToString("0"), StrColor);
-            Box(attrs, "Dexterity", d.Dexterity.ToString("0"), DexColor);
-            Box(attrs, "Intelligence", d.Intelligence.ToString("0"), IntColor);
+            Box(attrs, "Strength", d.Strength.ToString("0"), StrColor, icon: "strength");
+            Box(attrs, "Dexterity", d.Dexterity.ToString("0"), DexColor, icon: "dexterity");
+            Box(attrs, "Intelligence", d.Intelligence.ToString("0"), IntColor, icon: "intelligence");
 
             var pools = BoxRow(col);
-            Box(pools, "Life", d.Life.ToString("0"), LifeColor, d.LifeRegen > 0f ? $"{d.LifeRegen:0.#}/s" : null);
-            Box(pools, "Energy Shield", d.EnergyShield.ToString("0"), ShieldColor);
-            Box(pools, "Mana", d.Mana.ToString("0"), ManaColor, d.ManaRegen > 0f ? $"{d.ManaRegen:0.#}/s" : null);
+            Box(pools, "Life", d.Life.ToString("0"), LifeColor, d.LifeRegen > 0f ? $"{d.LifeRegen:0.#}/s" : null, "life");
+            Box(pools, "Energy Shield", d.EnergyShield.ToString("0"), ShieldColor, icon: "energyshield");
+            Box(pools, "Mana", d.Mana.ToString("0"), ManaColor, d.ManaRegen > 0f ? $"{d.ManaRegen:0.#}/s" : null, "mana");
 
             Section(col, "Run Boons");
             UIKit.Text(col, BoonText(), 22, TextAnchor.UpperLeft);
@@ -144,19 +144,19 @@ namespace STG.CurveDash
             for (int t = 0; t < DamageTypes.Count; t++) { min += o.Min[t]; max += o.Max[t]; }
 
             Section(col, "Hit");
-            Row(col, "Damage", $"{min:0} – {max:0}");
+            Row(col, "Damage", $"{min:0} – {max:0}", icon: "damage");
             for (int t = 0; t < DamageTypes.Count; t++)
-                if (o.Max[t] > 0f) Row(col, "   " + (DamageType)t, $"{o.Min[t]:0} – {o.Max[t]:0}", true);
+                if (o.Max[t] > 0f) Row(col, ((DamageType)t).ToString(), $"{o.Min[t]:0} – {o.Max[t]:0}", true, ((DamageType)t).ToString().ToLowerInvariant());
 
             Section(col, "Speed & Crit");
-            Row(col, "Uses per second", o.UsesPerSecond.ToString("0.00"));
-            Row(col, "Critical chance", $"{o.CritChance:0.#}%");
-            Row(col, "Critical multiplier", $"{o.CritMultiplier:0}%");
-            Row(col, "Hit chance", $"{o.HitChance * 100f:0}%");
+            Row(col, "Uses per second", o.UsesPerSecond.ToString("0.00"), icon: "speed");
+            Row(col, "Critical chance", $"{o.CritChance:0.#}%", icon: "critical");
+            Row(col, "Critical multiplier", $"{o.CritMultiplier:0}%", icon: "critical");
+            Row(col, "Hit chance", $"{o.HitChance * 100f:0}%", icon: "accuracy");
 
             Section(col, "Cost & Sustain");
-            Row(col, "Mana cost", o.ManaCost > 0f ? o.ManaCost.ToString("0.#") : "–");
-            Row(col, "Life leech", o.LifeLeech > 0f ? $"{o.LifeLeech:0.#}%" : "–");
+            Row(col, "Mana cost", o.ManaCost > 0f ? o.ManaCost.ToString("0.#") : "–", icon: "mana");
+            Row(col, "Life leech", o.LifeLeech > 0f ? $"{o.LifeLeech:0.#}%" : "–", icon: "life");
 
             UIKit.Size(UIKit.Rect(col, "Fill"), flexibleHeight: 1f);
         }
@@ -167,11 +167,11 @@ namespace STG.CurveDash
             Headline(col, "Effective hit pool", d.EffectiveHitPool.ToString("0"), LifeColor);
 
             Section(col, "Mitigation");
-            Row(col, "Armour", d.Armour.ToString("0"));
-            Row(col, "Evasion", $"{d.Evasion:0}  <color=#8a93a3>({d.EvadeChance * 100f:0}% evade)</color>");
-            Row(col, "Block chance", $"{d.BlockChance:0}%");
-            Row(col, "Damage taken", $"{d.DamageTakenMultiplier * 100f:0}%");
-            if (d.MovementSpeed > 0f) Row(col, "Movement speed", d.MovementSpeed.ToString("0.##"));
+            Row(col, "Armour", d.Armour.ToString("0"), icon: "armour");
+            Row(col, "Evasion", $"{d.Evasion:0}  <color=#8a93a3>({d.EvadeChance * 100f:0}% evade)</color>", icon: "evasion");
+            Row(col, "Block chance", $"{d.BlockChance:0}%", icon: "block");
+            Row(col, "Damage taken", $"{d.DamageTakenMultiplier * 100f:0}%", icon: "defence");
+            if (d.MovementSpeed > 0f) Row(col, "Movement speed", d.MovementSpeed.ToString("0.##"), icon: "speed");
 
             Section(col, "Resistances");
             var res = BoxRow(col);
@@ -179,7 +179,7 @@ namespace STG.CurveDash
             {
                 float v = d.Resist[(int)type], cap = d.ResistMax[(int)type];
                 string value = v < 0f ? $"<color=#ff7070>{v:0}%</color>" : $"{v:0}%";
-                Box(res, name, value, color, cap > 0f ? $"max {cap:0}%" : null);
+                Box(res, name, value, color, cap > 0f ? $"max {cap:0}%" : null, name.ToLowerInvariant());
             }
         }
 
@@ -212,7 +212,7 @@ namespace STG.CurveDash
             return row;
         }
 
-        static void Box(RectTransform parent, string label, string value, Color accent, string note = null)
+        static void Box(RectTransform parent, string label, string value, Color accent, string note = null, string icon = null)
         {
             var rt = UIKit.Rect(parent, label, typeof(Image), typeof(VerticalLayoutGroup));
             rt.GetComponent<Image>().color = BoxColor;
@@ -223,9 +223,15 @@ namespace STG.CurveDash
             strip.GetComponent<Image>().color = accent;
             UIKit.Size(strip, minHeight: 4f);
 
-            var v = UIKit.Text(rt, $"<b>{value}</b>", 34, TextAnchor.MiddleCenter);
+            // Synty icon next to the value (UI_GUIDE §6b).
+            var top = UIKit.Rect(rt, "Value", typeof(HorizontalLayoutGroup));
+            UIKit.Horizontal(top, 8f, null, false).childAlignment = TextAnchor.MiddleCenter;
+            UIKit.Size(top, minHeight: 46f);
+            var sprite = UITheme.Icon(icon);
+            if (sprite != null) UIKit.Icon(top, sprite, 34f);
+            var v = UIKit.Text(top, $"<b>{value}</b>", 34, TextAnchor.MiddleCenter);
             v.color = Color.Lerp(accent, Color.white, 0.35f);
-            UIKit.Size(v, minHeight: 46f);
+            v.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIKit.Text(rt, $"<color=#a0a8b8>{label}</color>" + (note != null ? $"\n<size=18><color=#8a93a3>{note}</color></size>" : ""),
                 20, TextAnchor.MiddleCenter);
         }
@@ -247,12 +253,17 @@ namespace STG.CurveDash
             UIKit.Size(line, minHeight: 2f);
         }
 
-        static void Row(RectTransform parent, string label, string value, bool small = false)
+        static void Row(RectTransform parent, string label, string value, bool small = false, string icon = null)
         {
             var row = UIKit.Rect(parent, label, typeof(HorizontalLayoutGroup));
-            UIKit.Horizontal(row, 8f);
+            var hl = UIKit.Horizontal(row, 10f);
+            hl.childForceExpandWidth = false;
             int size = small ? 20 : 24;
-            UIKit.Size(row, minHeight: small ? 28f : 34f).preferredHeight = -1f; // grows when a label wraps
+            UIKit.Size(row, minHeight: small ? 30f : 36f).preferredHeight = -1f; // grows when a label wraps
+            // Every row gets an icon cell (empty when there is no icon) so the labels line up; sub-rows are indented.
+            if (small) UIKit.Size(UIKit.Rect(row, "Indent"), 16f);
+            var img = UIKit.Icon(row, UITheme.Icon(icon), small ? 24f : 28f);
+            img.enabled = img.sprite != null;
             var l = UIKit.Text(row, $"<color=#a0a8b8>{label}</color>", size, TextAnchor.MiddleLeft);
             UIKit.Size(l, flexibleWidth: 1f);
             var v = UIKit.Text(row, $"<b>{value}</b>", size, TextAnchor.MiddleRight);

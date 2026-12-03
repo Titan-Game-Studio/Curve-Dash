@@ -36,11 +36,74 @@ namespace STG.CurveDash.EditorTools
             // Gold frames of the ARPGBar02 skill bar, so panels match the HUD.
             theme.Frame = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box15.png");
             theme.Slot = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box18_Variant02.png");
+            var icons = new System.Collections.Generic.List<UIThemeData.NamedSprite>();
+            foreach (var (key, path) in IconPaths)
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + path + "_Clean.png");
+                if (sprite == null) { Debug.LogWarning($"[GameHudBuilder] Missing icon {path}"); continue; }
+                icons.Add(new UIThemeData.NamedSprite { Key = key, Sprite = sprite });
+            }
+            theme.Icons = icons.ToArray();
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[GameHudBuilder] UI theme saved: fonts {theme.BodyFont != null}/{theme.HeaderFont != null}, " +
+            Debug.Log($"[GameHudBuilder] UI theme saved ({theme.Icons.Length} icons): fonts {theme.BodyFont != null}/{theme.HeaderFont != null}, " +
                       $"sprites {theme.Panel != null}/{theme.Frame != null}/{theme.Slot != null}");
         }
+
+        /// <summary>Icon keys for <see cref="UITheme.Icon"/> → Synty sprite (without "_Clean.png"). UI_GUIDE §6b.</summary>
+        static readonly (string key, string path)[] IconPaths =
+        {
+            // Attributes and pools
+            ("strength", "Icons_Stats/ICON_FantasyWarrior_Stat_Strength01"),
+            ("dexterity", "Icons_Stats/ICON_FantasyWarrior_Stat_Speed01"),
+            ("intelligence", "Icons_Stats/ICON_FantasyWarrior_Stat_Mind01"),
+            ("life", "Icons_Stats/ICON_FantasyWarrior_Stat_Health01"),
+            ("mana", "Icons_Stats/ICON_FantasyWarrior_Stat_Magic01"),
+            ("energyshield", "Icons_Status/ICON_FantasyWarrior_Status_FortifiedHealth01"),
+            // Damage types
+            ("fire", "Icons_Elements/ICON_FantasyWarrior_Element_Fire01"),
+            ("cold", "Icons_Elements/ICON_FantasyWarrior_Element_Ice01"),
+            ("lightning", "Icons_Map/ICON_FantasyWarrior_Map_Lightning01"),
+            ("chaos", "Icons_Status/ICON_FantasyWarrior_Status_Poisoned01"),
+            ("physical", "Icons_Status/ICON_FantasyWarrior_Status_Attack01"),
+            // Offence / defence rows
+            ("damage", "Icons_Status/ICON_FantasyWarrior_Status_Attack01"),
+            ("critical", "Icons_Status/ICON_FantasyWarrior_Status_Critical01"),
+            ("speed", "Icons_Status/ICON_FantasyWarrior_Status_SpeedUp01"),
+            ("accuracy", "Icons_Stats/ICON_FantasyWarrior_Stat_Accuracy01"),
+            ("armour", "Icons_Status/ICON_FantasyWarrior_Status_Armour01"),
+            ("evasion", "Icons_Stats/ICON_FantasyWarrior_Stat_Speed02"),
+            ("block", "Icons_Status/ICON_FantasyWarrior_Status_Defense01"),
+            ("defence", "Icons_Status/ICON_FantasyWarrior_Status_FortifiedDefense01"),
+            ("time", "Icons_Status/ICON_FantasyWarrior_Status_Time01"),
+            ("xp", "Icons_Status/ICON_FantasyWarrior_Status_XP01"),
+            // Map, menus, states
+            ("monster", "Icons_Map/ICON_FantasyWarrior_Map_Skull01"),
+            ("reward", "Icons_Map/ICON_FantasyWarrior_Map_Treasure01"),
+            ("chosen", "Icons_Map/ICON_FantasyWarrior_Map_Star01"),
+            ("lock", "Icons_Map/ICON_FantasyWarrior_Map_Lock01"),
+            ("map", "Icons_Map/ICON_FantasyWarrior_Map_Flag01"),
+            ("stats", "Icons_Stats/ICON_FantasyWarrior_Stat_Strength02"),
+            ("gear", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Armor01"),
+            ("skills", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Spellbooks01"),
+            ("tree", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Plants01"),
+            // Item types (fallback when an item has no icon of its own)
+            ("item", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Items01"),
+            ("sword", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Swords01"),
+            ("axe", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Axes01"),
+            ("mace", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Maces01"),
+            ("dagger", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Daggers01"),
+            ("staff", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Staves01"),
+            ("bow", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Bows01"),
+            ("quiver", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Arrows01"),
+            ("shield", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Shields01"),
+            ("helmet", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Helmets01"),
+            ("armor", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Armor01"),
+            ("ring", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Rings01"),
+            ("amulet", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Necklaces01"),
+            ("flask", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Potions01"),
+            ("gem", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Magic01"),
+        };
 
         [MenuItem("Curve-Dash/UI/Build Game HUD")]
         public static void Build()
@@ -68,7 +131,7 @@ namespace STG.CurveDash.EditorTools
                 // Bottom: life / mana vials, XP bar, skill bar.
                 // ARPGBar02: life / mana globes, two stone dwarves, six skill slots under the XP bar.
                 var bar = Place("ActionBar/HUD_FantasyWarrior_ARPGBar02", "ARPGBar", crt,
-                    new Vector2(0.5f, 0f), new Vector2(0f, 20f), BarScale); // ~800 wide with the globes
+                    new Vector2(0.5f, 0f), new Vector2(0f, 48f), BarScale); // ~800 wide; raised so the ATK / AUTO tags clear the edge
                 var xpLabel = bar.transform.Find("XPBar/Label_XP")?.GetComponent<TMP_Text>();
                 AddVialLabel(bar.transform, "Container_Left/HUD_Container", xpLabel);
                 AddVialLabel(bar.transform, "Container_Right/HUD_Container", xpLabel);
@@ -121,7 +184,7 @@ namespace STG.CurveDash.EditorTools
         static void BuildFlaskBar(RectTransform parent, Transform bar)
         {
             var go = Place("ActionBar/HUD_FantasyWarrior_HotBar01", "FlaskBar", parent,
-                new Vector2(0.5f, 0f), new Vector2(0f, 178f), FlaskBarScale); // centred just above the skill bar
+                new Vector2(0.5f, 0f), new Vector2(0f, 206f), FlaskBarScale); // centred just above the skill bar
             var slots = go.transform.Find("ActionBar");
             int kept = 0;
             for (int i = 0; i < slots.childCount; i++)

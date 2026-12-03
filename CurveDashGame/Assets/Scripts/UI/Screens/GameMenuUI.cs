@@ -27,13 +27,13 @@ namespace STG.CurveDash
         }
 
         /// <summary>Screens reachable from the menu, top to bottom.</summary>
-        static readonly List<(string label, Func<GameScreen> screen)> Entries = new List<(string, Func<GameScreen>)>
+        static readonly List<(string label, string icon, Func<GameScreen> screen)> Entries = new List<(string, string, Func<GameScreen>)>
         {
-            ("Stats", () => CharacterScreen.Instance),
-            ("Gear", () => EquipmentScreen.Instance),
-            ("Skills", () => SkillsScreen.Instance),
-            ("Tree", () => PassiveTreeScreen.Instance),
-            ("Map", () => MapModsScreen.Instance),
+            ("Stats", "stats", () => CharacterScreen.Instance),
+            ("Gear", "gear", () => EquipmentScreen.Instance),
+            ("Skills", "skills", () => SkillsScreen.Instance),
+            ("Tree", "tree", () => PassiveTreeScreen.Instance),
+            ("Map", "map", () => MapModsScreen.Instance),
         };
 
         Canvas _canvas;
@@ -51,16 +51,26 @@ namespace STG.CurveDash
             _column = UIKit.Rect(safe, "Menu", typeof(HorizontalLayoutGroup));
             _column.anchorMin = _column.anchorMax = _column.pivot = new Vector2(1f, 1f);
             _column.anchoredPosition = new Vector2(-20f, -20f);
-            _column.sizeDelta = new Vector2(0f, 84f);
+            _column.sizeDelta = new Vector2(0f, 88f);
             UIKit.Horizontal(_column, 12f, null, false);
             var fitter = _column.gameObject.AddComponent<ContentSizeFitter>();
             fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            foreach (var (label, screen) in Entries)
+            foreach (var (label, icon, screen) in Entries)
             {
                 var get = screen;
-                var b = UIKit.Button(_column, label, ButtonColor, () => Show(get()), 28, 84f);
-                UIKit.Size(b, 160f, 84f);
+                // 88 tall (UI_GUIDE §5) with a Synty icon left of the label; 5 × 184 + gaps fits a 1080-wide portrait screen.
+                var b = UIKit.Button(_column, label, ButtonColor, () => Show(get()), 28, 88f);
+                UIKit.Size(b, 184f, 88f);
+                var sprite = UITheme.Icon(icon);
+                if (sprite == null) continue;
+                var img = UIKit.Icon(b.transform, sprite, 44f);
+                img.GetComponent<LayoutElement>().ignoreLayout = true;
+                var irt = img.rectTransform;
+                irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0f, 0.5f);
+                irt.anchoredPosition = new Vector2(18f, 0f);
+                var text = b.GetComponentInChildren<Text>();
+                text.rectTransform.offsetMin = new Vector2(64f, 0f); // the label sits right of the icon
             }
             _canvas.enabled = false;
         }

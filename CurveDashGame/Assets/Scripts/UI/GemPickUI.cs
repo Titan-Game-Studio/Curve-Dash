@@ -106,7 +106,9 @@ namespace STG.CurveDash
             var le = UIKit.Size(panel, 0f, -1f, 1f);
             le.preferredWidth = 0f; // equal thirds whatever the text length
 
-            UIKit.Size(UIKit.Text(rt, support ? "SUPPORT GEM" : "SKILL GEM", 20, TextAnchor.MiddleCenter, color), minHeight: 30f);
+            // Level sits on the type line so the description never runs into the destination line below it.
+            int level = _levels != null && gem.EmbeddedAbility != null ? _levels.GetLevel(gem.EmbeddedAbility) : 1;
+            UIKit.Size(UIKit.Text(rt, $"{(support ? "SUPPORT GEM" : "SKILL GEM")}  <color=#8a93a3>·  Level {level}</color>", 20, TextAnchor.MiddleCenter, color), minHeight: 30f);
 
             var socketRow = UIKit.Rect(rt, "Socket", typeof(HorizontalLayoutGroup));
             var shl = UIKit.Horizontal(socketRow, 0f, null, false);
@@ -118,9 +120,9 @@ namespace STG.CurveDash
             name.color = color;
             UIKit.Size(name, minHeight: 50f).preferredHeight = -1f; // long names wrap to two lines
 
-            int level = _levels != null && gem.EmbeddedAbility != null ? _levels.GetLevel(gem.EmbeddedAbility) : 1;
-            var desc = UIKit.Text(rt, $"<color=#c8d0dc>{SkillsScreen.Describe(gem)}</color>\n<size=20><color=#8a93a3>Level {level}</color></size>", 24, TextAnchor.UpperCenter);
-            UIKit.Size(desc, flexibleHeight: 1f);
+            var descList = UIKit.Scroll(rt, "Description", 0f); // long descriptions scroll instead of overlapping
+            UIKit.Size(descList.parent.parent, flexibleHeight: 1f).minHeight = 60f;
+            UIKit.Text(descList, $"<color=#c8d0dc>{SkillsScreen.Describe(gem)}</color>", 24, TextAnchor.UpperCenter);
 
             UIKit.Size(UIKit.Text(rt, Destination(gem), 22, TextAnchor.MiddleCenter), minHeight: 60f);
 

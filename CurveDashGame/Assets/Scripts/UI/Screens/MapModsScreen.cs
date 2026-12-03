@@ -113,7 +113,18 @@ namespace STG.CurveDash
             le.minWidth = le.preferredWidth = 0f; // equal widths in a row
             UIKit.Vertical(rt, 4f, new RectOffset(28, 28, 22, 22)); // clear of the frame art
 
-            UIKit.Size(UIKit.Text(rt, $"<b>{mod.Name}{(on ? "  <size=18>(on)</size>" : "")}</b>", 26, TextAnchor.MiddleLeft, on ? UITheme.Gold : UITheme.TextColor), minHeight: 36f);
+            // Chosen: gold frame, gold name and a star; the header counts the picks.
+            var titleRow = UIKit.Rect(rt, "Title", typeof(HorizontalLayoutGroup));
+            UIKit.Horizontal(titleRow, 10f, null, false).childAlignment = TextAnchor.MiddleLeft;
+            var title = UIKit.Text(titleRow, $"<b>{mod.Name}</b>", 26, TextAnchor.MiddleLeft, on ? UITheme.Gold : UITheme.TextColor);
+            UIKit.Size(title, minHeight: 36f, flexibleWidth: 1f);
+            if (on)
+            {
+                UIKit.Text(titleRow, "<b>CHOSEN</b>", 18, TextAnchor.MiddleRight, UITheme.Gold);
+                UIKit.Icon(titleRow, UITheme.Icon("chosen"), 34f);
+                var frame = b.transform.Find("ThemeFrame")?.GetComponent<Image>();
+                if (frame != null) frame.color = UITheme.Gold;
+            }
             _monsters.Clear();
             _rewards.Clear();
             MapModifierService.Describe(new[] { mod }, _monsters, _rewards);

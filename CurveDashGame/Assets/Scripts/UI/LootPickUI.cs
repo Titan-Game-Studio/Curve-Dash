@@ -192,7 +192,7 @@ namespace STG.CurveDash
             UIKit.Horizontal(iconRow, 0f, null, false);
             var frame = UIKit.Slot(iconRow, "Frame");
             UIKit.Size(frame, 150f, 150f);
-            var icon = UIKit.Icon(frame.transform, item.Data.Icon, 128f);
+            var icon = UIKit.Icon(frame.transform, ItemTooltipText.IconOf(item.Data), 128f);
             icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
 
             var title = UIKit.Text(crt, ItemTooltipText.Title(item), 26, TextAnchor.MiddleCenter);
@@ -228,13 +228,12 @@ namespace STG.CurveDash
         void CraftButton(Transform parent, CurveDashItem item, int index, CraftCurrency currency)
         {
             bool ok = _craft != null && _craft.IsEligible(item, currency, out _);
+            // Icon only: the counts are in the currency bar under the cards (no need to repeat them per card).
             var b = UIKit.Button(parent, "", CraftColor, () => OnCraft(index, currency), 22, 76f);
             b.interactable = ok;
-            var label = b.GetComponentInChildren<Text>();
-            label.alignment = TextAnchor.LowerRight;
-            label.text = (_wallet?.Get(currency) ?? 0).ToString();
-            var icon = UIKit.Icon(b.transform, _wallet?.Icon(currency), 46f);
-            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.56f);
+            b.GetComponentInChildren<Text>().text = "";
+            var icon = UIKit.Icon(b.transform, _wallet?.Icon(currency), 50f);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             icon.color = ok ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             icon.GetComponent<LayoutElement>().ignoreLayout = true;
         }

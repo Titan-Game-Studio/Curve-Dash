@@ -111,19 +111,22 @@ namespace STG.CurveDash
             var slot = _skills.GetSlot(index);
             bool hasActive = open && slot.Active != null;
 
+            if (!open)
+            {
+                LockedRow(parent, index);
+                return;
+            }
+
             var row = UIKit.Panel(parent, "Slot" + (index + 1), 0.55f);
             var rrt = row.rectTransform;
-            UIKit.Vertical(rrt, 6f, new RectOffset(18, 18, 10, 12));
+            UIKit.Vertical(rrt, 6f, new RectOffset(28, 28, 12, 14)); // clear of the frame art
             UIKit.Size(row, minHeight: 60f + ActiveSize);
 
             // Header bar.
-            string title;
-            if (!open)
-                title = index >= _skills.SlotCap ? "<color=#6d7480>Sealed by a keystone</color>"
-                    : $"<color=#6d7480>Opens after {index - SkillLoadoutService.StartingSlots + 1} more act(s)</color>";
-            else if (slot.Active == null) title = "<color=#6d7480>Empty: tap the big socket to choose a skill</color>";
-            else title = $"<b>{Name(slot.Active)}</b>  <size=20><color=#8a93a3>Lv {Level(slot.Active)}  ·  {Describe(slot.Active)}</color></size>";
-            string role = !open ? "Locked" : index == 0 ? "Main attack" : "Auto-cast";
+            string title = slot.Active == null
+                ? "<color=#8a93a3>Empty: tap the big socket to choose a skill</color>"
+                : $"<b>{Name(slot.Active)}</b>  <size=20><color=#8a93a3>Lv {Level(slot.Active)}  ·  {Describe(slot.Active)}</color></size>";
+            string role = index == 0 ? "Main attack" : "Auto-cast";
             var header = UIKit.Text(rrt, $"<color=#f5d17f><b>{index + 1}</b></color>   {title}   <size=18><color=#8a93a3>{role}</color></size>", 26, TextAnchor.MiddleLeft);
             UIKit.Size(header, minHeight: 40f);
 
@@ -156,6 +159,21 @@ namespace STG.CurveDash
                 var t = UIKit.Text(sockets, $"<size=18><color=#9bd88f>{string.Join("\n", names)}</color></size>", 18, TextAnchor.MiddleLeft);
                 UIKit.Size(t, flexibleWidth: 1f);
             }
+        }
+
+        /// <summary>A locked slot as one short line with a lock icon: which slot, and why / when it opens (UI_GUIDE §8).</summary>
+        void LockedRow(RectTransform parent, int index)
+        {
+            var row = UIKit.Panel(parent, "Slot" + (index + 1), 0.4f);
+            var rrt = row.rectTransform;
+            UIKit.Horizontal(rrt, 14f, new RectOffset(28, 28, 10, 10), false).childAlignment = TextAnchor.MiddleLeft;
+            UIKit.Size(row, minHeight: 64f, flexibleHeight: 0f);
+            UIKit.Icon(rrt, UITheme.Icon("lock"), 36f).color = new Color(0.62f, 0.66f, 0.74f, 1f);
+            string why = index >= _skills.SlotCap
+                ? "Sealed by a keystone"
+                : $"Opens after {index - SkillLoadoutService.StartingSlots + 1} more act(s)";
+            var t = UIKit.Text(rrt, $"<color=#f5d17f><b>{index + 1}</b></color>   <color=#c8d0dc>{why}</color>", 24, TextAnchor.MiddleLeft);
+            UIKit.Size(t, flexibleWidth: 1f);
         }
 
         void Pick(int slot, int support)

@@ -12,5 +12,15 @@ namespace STG.CurveDash
         public Sprite Panel;   // rough-edged gradient box, tinted dark
         public Sprite Frame;   // thin gold 9-slice frame drawn over panels and buttons
         public Sprite Slot;    // light frame for icon cells
+
+        /// <summary>Synty icons by key (stats, elements, menu, item types), see <see cref="UITheme.Icon"/>.</summary>
+        public NamedSprite[] Icons;
+
+        [System.Serializable]
+        public struct NamedSprite
+        {
+            public string Key;
+            public Sprite Sprite;
+        }
     }
 }

@@ -144,6 +144,8 @@ Prefabs used at runtime are copied into `Resources/UI/` by an editor builder; ne
 | Inventory grid / drag and drop | GDS Inventory Framework (`Assets/GDS/`) |
 
 Every icon next to a stat, element or currency should come from these sets rather than a text-only label.
+At runtime get them with `UITheme.Icon("fire")` (keys and sprites in `GameHudBuilder.IconPaths`; add a key there and
+run *Curve-Dash/UI/Build UI Theme*). Items without their own icon use `ItemTooltipText.IconOf` (item-type icon).
 
 ## 7. Layout: portrait and landscape
 
