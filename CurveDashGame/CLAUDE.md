@@ -55,6 +55,11 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 - Taken boons stack up to `MaxStacks`, go to `PlayerCalcService.SetRunModifiers` (and flat life/defences to the legacy sheet via `LegacySheetBridge`), and clear on `WaveSystem.RunReset`. Not saved.
 - `BoonPickUI` is the modal; the character screen lists the run's boons. `ModText` turns modifiers into player-facing text.
 
+### Map modifiers
+- `MapModifierService` holds up to 3 modifiers from `Resources/MapModCatalog.asset` (built by Curve-Dash/Map Modifiers/Build Starter Mods), saved in `UserData.MapMods` and locked in on `WaveSystem.RunReset`.
+- Monster side: life and speed in `WaveSystem.Spawn`, count in `StartWave`, hit damage in `GameSystem`. Reward side: experience in `ObstacleSystem`, item level and rarity upgrade in `LootOfferService`.
+- `MapModsScreen` (menu button "Map").
+
 ### Patched third-party code
 - `Assets/GDS/Core.UGUI/Views/Grid/GridBagView.cs` `Update` uses `Pointer.current` (the original used `Mouse.current`). Re-importing GDS reverts this.
 

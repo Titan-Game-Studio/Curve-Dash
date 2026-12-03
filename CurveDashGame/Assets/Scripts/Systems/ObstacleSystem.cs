@@ -42,7 +42,8 @@ namespace STG.CurveDash
                 {
                     // Killing a monster is the ONLY source of EXP. Score (HighScore) is granted too.
                     playerStatService.AddScore((int)enemy.Data.ExperienceReward);
-                    playerStatService.AddExp((int)enemy.Data.ExperienceReward);
+                    float expMult = MapModifierService.Current?.ExperienceMultiplier ?? 1f;
+                    playerStatService.AddExp(Mathf.RoundToInt(enemy.Data.ExperienceReward * expMult));
                 }
 
                 if (viewLinkPool.Has(obstacle))

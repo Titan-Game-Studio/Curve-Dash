@@ -179,7 +179,8 @@ namespace STG.CurveDash
             _waveIndex = index;
             _stamp++;
             var def = CurrentDef;
-            _toSpawn = Mathf.Max(0, def.Count);
+            float countMult = MapModifierService.Current?.MonsterCountMultiplier ?? 1f;
+            _toSpawn = Mathf.Max(0, Mathf.RoundToInt(def.Count * countMult));
             _bossPending = def.Kind != WaveKind.Normal;
             _timer = 0f;
             Alive = 0;
@@ -232,6 +233,13 @@ namespace STG.CurveDash
             ref var ec = ref enemyPool.Get(e);
             ec.Rank = rank;
             ec.Wave = _stamp;
+
+            var map = MapModifierService.Current;
+            if (map != null)
+            {
+                lifeMult = Mathf.Max(1f, lifeMult) * map.MonsterLifeMultiplier;
+                ec.MoveSpeed *= map.MonsterSpeedMultiplier;
+            }
 
             if (healthPool.Has(e) && lifeMult > 1f)
             {

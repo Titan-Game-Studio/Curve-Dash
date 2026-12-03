@@ -44,6 +44,7 @@ namespace STG.CurveDash
             Container.BindInterfacesAndSelfTo<PlayerCalcService>().AsSingle().NonLazy();
             Container.BindInterfacesAndSelfTo<PassiveTreeService>().AsSingle().NonLazy();
             Container.BindInterfacesAndSelfTo<RunBoonService>().AsSingle().NonLazy();
+            Container.BindInterfacesAndSelfTo<MapModifierService>().AsSingle().NonLazy();
             Container.Bind<BeltFlaskService>().AsSingle();
 
 
