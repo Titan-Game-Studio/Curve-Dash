@@ -50,6 +50,11 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 - `PassiveTreeService` (Zenject singleton) owns the class start and allocated nodes (`UserData.PassiveStart` / `PassiveNodes`). Points = level - 1. Edits stay pending until Confirm; refunds and full resets cost gold (`UserData.TotalCoins`) from level 20. Confirmed nodes go to `PlayerCalcService.SetPassives`; flat life/mana/armour/evasion/resistances are mirrored to the legacy character sheet. Keystone `TwoSlotsOnly` caps `SkillLoadoutService.SlotCap` at 2.
 - `PassiveTreeScreen` (menu button "Tree") with `PanZoomArea` (drag, pinch, wheel).
 
+### Run boons (roguelike layer)
+- `WaveSystem.BossCleared` (mini boss or boss wave cleared) → `RunBoonService` pauses the game and offers 3 boons from `Resources/BoonCatalog.asset` (built by Curve-Dash/Run Boons/Build Starter Boons). Rarity odds per card differ for mini bosses and act bosses; an act boss always offers an Epic.
+- Taken boons stack up to `MaxStacks`, go to `PlayerCalcService.SetRunModifiers` (and flat life/defences to the legacy sheet via `LegacySheetBridge`), and clear on `WaveSystem.RunReset`. Not saved.
+- `BoonPickUI` is the modal; the character screen lists the run's boons. `ModText` turns modifiers into player-facing text.
+
 ### Patched third-party code
 - `Assets/GDS/Core.UGUI/Views/Grid/GridBagView.cs` `Update` uses `Pointer.current` (the original used `Mouse.current`). Re-importing GDS reverts this.
 

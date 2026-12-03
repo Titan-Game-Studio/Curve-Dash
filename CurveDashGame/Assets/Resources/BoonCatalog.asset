@@ -1,0 +1,335 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a75ef44ea850554eac75f78f24cf89b, type: 3}
+  m_Name: BoonCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::STG.CurveDash.BoonCatalog
+  Boons:
+  - Id: keen_edge
+    Name: Keen Edge
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 40
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 12
+      Max: 12
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: second_wind
+    Name: Second Wind
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 30
+      Max: 30
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: swift_hands
+    Name: Swift Hands
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 7
+      Max: 7
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 121
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 7
+      Max: 7
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: sharp_eye
+    Name: Sharp Eye
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: thick_hide
+    Name: Thick Hide
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 80
+      Max: 80
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 161
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 60
+      Max: 60
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: spark_touch
+    Name: Spark Touch
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 46
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: brute_force
+    Name: Brute Force
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 41
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 18
+      Max: 18
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: warding_charm
+    Name: Warding Charm
+    Rarity: 0
+    MaxStacks: 5
+    Weight: 1
+    Mods:
+    - Stat: 167
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 8
+      Max: 8
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: executioner
+    Name: Executioner
+    Rarity: 1
+    MaxStacks: 3
+    Weight: 1
+    Mods:
+    - Stat: 40
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 20
+      Max: 20
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 123
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: iron_heart
+    Name: Iron Heart
+    Rarity: 1
+    MaxStacks: 3
+    Weight: 1
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 70
+      Max: 70
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 100
+      Max: 100
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: tempest
+    Name: Tempest
+    Rarity: 1
+    MaxStacks: 3
+    Weight: 1
+    Mods:
+    - Stat: 120
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 121
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 15
+      Max: 15
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: prism
+    Name: Prism
+    Rarity: 1
+    MaxStacks: 3
+    Weight: 1
+    Mods:
+    - Stat: 46
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 30
+      Max: 30
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 167
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 6
+      Max: 6
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: hunters_patience
+    Name: Hunter's Patience
+    Rarity: 1
+    MaxStacks: 3
+    Weight: 1
+    Mods:
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 35
+      Max: 35
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 40
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 10
+      Max: 10
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: wrath
+    Name: Wrath of the Wilds
+    Rarity: 2
+    MaxStacks: 1
+    Weight: 1
+    Mods:
+    - Stat: 40
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 30
+      Max: 30
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: unbreakable_oath
+    Name: Unbreakable Oath
+    Rarity: 2
+    MaxStacks: 1
+    Weight: 1
+    Mods:
+    - Stat: 0
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 150
+      Max: 150
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 160
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 200
+      Max: 200
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: overdrive
+    Name: Overdrive
+    Rarity: 2
+    MaxStacks: 1
+    Weight: 1
+    Mods:
+    - Stat: 120
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 121
+      Op: 2
+      Scope: 0
+      Tags: 0
+      Min: 25
+      Max: 25
+      Integer: 0
+      SameRollAsPrevious: 0
+  - Id: killing_intent
+    Name: Killing Intent
+    Rarity: 2
+    MaxStacks: 1
+    Weight: 1
+    Mods:
+    - Stat: 122
+      Op: 1
+      Scope: 0
+      Tags: 0
+      Min: 50
+      Max: 50
+      Integer: 0
+      SameRollAsPrevious: 0
+    - Stat: 123
+      Op: 0
+      Scope: 0
+      Tags: 0
+      Min: 50
+      Max: 50
+      Integer: 0
+      SameRollAsPrevious: 0
+  MiniBossOdds: {x: 60, y: 32, z: 8}
+  BossOdds: {x: 30, y: 50, z: 20}

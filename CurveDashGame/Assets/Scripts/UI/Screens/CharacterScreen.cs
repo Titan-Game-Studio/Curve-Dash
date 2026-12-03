@@ -101,9 +101,27 @@ namespace STG.CurveDash
             Box(pools, "Energy Shield", d.EnergyShield.ToString("0"), ShieldColor);
             Box(pools, "Mana", d.Mana.ToString("0"), ManaColor, d.ManaRegen > 0f ? $"{d.ManaRegen:0.#}/s" : null);
 
+            Section(col, "Run Boons");
+            UIKit.Text(col, BoonText(), 22, TextAnchor.UpperLeft);
+
             Section(col, "Active Buffs");
             var buffs = UIKit.Text(col, BuffText(), 22, TextAnchor.UpperLeft);
             UIKit.Size(buffs, flexibleHeight: 1f);
+        }
+
+        static string BoonText()
+        {
+            var boons = RunBoonService.Current;
+            if (boons == null || boons.Taken.Count == 0) return "<color=#8a93a3>None yet. Defeat a boss to choose one.</color>";
+            var sb = new System.Text.StringBuilder();
+            foreach (var b in boons.Taken)
+            {
+                if (sb.Length > 0) sb.Append("   ");
+                string hex = ColorUtility.ToHtmlStringRGB(BoonCatalog.RarityColor(b.Rarity));
+                int n = boons.Stacks(b);
+                sb.Append($"<color=#{hex}>{b.Name}</color>{(n > 1 ? $" x{n}" : "")}");
+            }
+            return sb.ToString();
         }
 
         void OffenceColumn(RectTransform col, PlayerCalcService calc)
