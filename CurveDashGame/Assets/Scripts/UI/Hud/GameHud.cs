@@ -1,3 +1,4 @@
+using STG.CurveDash.Inventory;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -61,6 +62,11 @@ namespace STG.CurveDash
         Slider _life, _mana, _xp;
         TMP_Text _lifeLabel, _manaLabel, _xpLabel;
         readonly List<SkillItem> _items = new List<SkillItem>();
+        readonly List<SkillItem> _flasks = new List<SkillItem>();
+        TMP_Text _badgeLevel;
+        Slider _badgeXp;
+        PlayerInventoryService _inventory;
+        BeltFlaskService _flaskService;
 
         GameObject _objectives;
         TMP_Text _objHeader;
@@ -115,6 +121,18 @@ namespace STG.CurveDash
                     foreach (Transform item in actionBar) _items.Add(BindItem(item));
             }
             foreach (var s in new[] { _life, _mana, _xp }) PrepareSlider(s);
+
+            var flaskBar = root.Find("FlaskBar/ActionBar");
+            if (flaskBar != null)
+            {
+                foreach (Transform item in flaskBar)
+                    if (item.name.StartsWith("Flask_")) _flasks.Add(BindFlask(item));
+                _badgeLevel = Find<TMP_Text>(flaskBar, "HUD_PlayerLevel/Content/Label_PlayerLevel");
+                _badgeXp = flaskBar.Find("HUD_PlayerLevel/Content/Background/Slider_Vertical")?.GetComponent<Slider>();
+                PrepareSlider(_badgeXp);
+                var badgeAnim = flaskBar.Find("HUD_PlayerLevel")?.GetComponent<Animator>();
+                if (badgeAnim != null) badgeAnim.enabled = false;
+            }
 
             _objectives = root.Find("Objectives")?.gameObject;
             if (_objectives != null)
@@ -174,13 +192,6 @@ namespace STG.CurveDash
             }
         }
 
-        void Start()
-        {
-            // The vials replace the old thin life / mana / shield bars of the scene's player panel.
-            foreach (var old in FindObjectsByType<UIStatBar>(FindObjectsInactive.Include))
-                old.gameObject.SetActive(false);
-        }
-
         void OnDestroy()
         {
             if (_player != null) _player.SocketedSkillsChanged -= MarkSkillsDirty;
@@ -193,11 +204,6 @@ namespace STG.CurveDash
         {
             ResolveServices();
 
-            // The inventory lives on a lower canvas; step aside while it is open.
-            var store = CurveDashInventoryStore.Instance;
-            bool inventoryOpen = store != null && store.UiOpen.Value;
-            if (_canvas != null && _canvas.enabled == inventoryOpen) _canvas.enabled = !inventoryOpen;
-
             if (_gameState == null || !_gameState.HasState) return;
             var state = _gameState.Current;
             if (state != _shownState) EnterState(state);
@@ -205,6 +211,7 @@ namespace STG.CurveDash
 
             UpdateVitalsAndXp();
             UpdateSkills();
+            UpdateFlasks();
             UpdateWaves();
             UpdateTimers();
         }
@@ -276,6 +283,8 @@ namespace STG.CurveDash
             var c = GameInstaller.GlobalContainer;
             if (_gameState == null && c != null) _gameState = c.TryResolve<GameStateService>();
             if (_stats == null && c != null) _stats = c.TryResolve<PlayerStatService>();
+            if (_inventory == null && c != null) _inventory = c.TryResolve<PlayerInventoryService>();
+            if (_flaskService == null && c != null) _flaskService = c.TryResolve<BeltFlaskService>();
             BindWaves(WaveSystem.Current);
 
             if (_player == null)
@@ -326,6 +335,8 @@ namespace STG.CurveDash
 
             int need = PlayerStatService.ExpToNextLevel(level);
             SetFraction(_xp, exp, need);
+            SetFraction(_badgeXp, exp, need);
+            if (_badgeLevel != null) _badgeLevel.text = level.ToString();
             if (_xpLabel != null) _xpLabel.text = $"Lv {level}  ·  {exp}/{need}";
 
             if (_lastLevel >= 0 && level > _lastLevel) ShowLevelUp(level);
@@ -376,6 +387,47 @@ namespace STG.CurveDash
                 if (item.CooldownFill != null) item.CooldownFill.fillAmount = fraction;
                 if (item.CooldownLabel != null)
                     item.CooldownLabel.text = remaining >= 1f ? remaining.ToString("0") : remaining.ToString("0.0");
+            }
+        }
+
+        // ------------------------------------------------------------------ flasks
+
+        static readonly EquipmentSlot[] FlaskSlotOrder = { EquipmentSlot.Flask1, EquipmentSlot.Flask2, EquipmentSlot.Flask3 };
+
+        /// <summary>
+        /// Flask slots: icon of the equipped flask, the empty part of its charges as the cooldown sweep, and "ON"
+        /// while its effect runs. Flasks are used automatically.
+        /// </summary>
+        void UpdateFlasks()
+        {
+            for (int i = 0; i < _flasks.Count; i++)
+            {
+                var item = _flasks[i];
+                var flask = _inventory != null && i < FlaskSlotOrder.Length
+                    ? _inventory.GetEquipped(FlaskSlotOrder[i])?.Data as FlaskItemData : null;
+                if (item.Icon != null)
+                {
+                    var sprite = flask != null ? flask.Icon : null;
+                    if (item.Icon.sprite != sprite) item.Icon.sprite = sprite;
+                    item.Icon.enabled = sprite != null;
+                }
+
+                var state = _flaskService?.StateFor(flask);
+                float max = flask != null ? Mathf.Max(1f, flask.MaxCharges) : 1f;
+                float charges = state != null ? state.CurrentCharges : max;
+                float missing = flask != null ? 1f - Mathf.Clamp01(charges / max) : 0f;
+                bool showSweep = missing > 0.01f;
+                if (item.Cooldown != null && item.Cooldown.activeSelf != showSweep) item.Cooldown.SetActive(showSweep);
+                if (showSweep && item.CooldownFill != null) item.CooldownFill.fillAmount = missing;
+                if (item.CooldownLabel != null) item.CooldownLabel.text = "";
+
+                string tag = flask == null ? null : state != null && state.IsActive ? "ON" : (i + 1).ToString();
+                if (tag != item.Tag)
+                {
+                    item.Tag = tag;
+                    if (item.Input != null) item.Input.SetActive(tag != null);
+                    if (item.InputLabel != null && tag != null) item.InputLabel.text = tag;
+                }
             }
         }
 
@@ -469,9 +521,32 @@ namespace STG.CurveDash
 
         // ------------------------------------------------------------------ helpers
 
+        /// <summary>A Hotbar03 slot in the flask bar: icon, a radial charge overlay and the hotkey tag.</summary>
+        static SkillItem BindFlask(Transform item)
+        {
+            var s = new SkillItem
+            {
+                Root = item.gameObject,
+                Icon = Find<Image>(item, "Item/Icon/ICON"),
+                CooldownFill = Find<Image>(item, "Item/Charge"),
+                Input = item.Find("Item/Input_Hotkey")?.gameObject,
+                InputLabel = Find<TMP_Text>(item, "Item/Input_Hotkey/Input"),
+            };
+            s.Cooldown = s.CooldownFill != null ? s.CooldownFill.gameObject : null;
+            var anim = item.GetComponent<Animator>();
+            if (anim != null) anim.enabled = false;
+            if (s.InputLabel != null) s.InputLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            if (s.Icon != null) { s.Icon.enabled = false; s.Icon.color = Color.white; }
+            if (s.Cooldown != null) s.Cooldown.SetActive(false);
+            if (s.Input != null) s.Input.SetActive(false);
+            return s;
+        }
+
         static SkillItem BindItem(Transform item)
         {
-            var slot = item.Find("MASK/Item/HUD_ActionBar_Item");
+            // ARPGBar05 names the slot HUD_ActionBar_Item, ARPGBar02 HUD_ActionBar_CooldownItem01: take the first child.
+            var holder = item.Find("MASK/Item");
+            var slot = holder != null && holder.childCount > 0 ? holder.GetChild(0) : null;
             var s = new SkillItem
             {
                 Root = item.gameObject,
@@ -492,6 +567,8 @@ namespace STG.CurveDash
             // The slot's cooldown animator keys the icon sprite; the cooldown is driven from code instead.
             var anim = slot != null ? slot.GetComponent<Animator>() : null;
             if (anim != null) anim.enabled = false;
+            var buttonAnim = item.GetComponent<Animator>(); // hover / press states: the HUD takes no input
+            if (buttonAnim != null) buttonAnim.enabled = false;
             if (s.InputLabel != null) s.InputLabel.textWrappingMode = TextWrappingModes.NoWrap;
             if (s.Icon != null) { s.Icon.enabled = false; s.Icon.color = Color.white; }
             if (s.Cooldown != null) s.Cooldown.SetActive(false);

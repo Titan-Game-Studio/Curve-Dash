@@ -53,13 +53,6 @@ namespace STG.CurveDash
                     break;
             }
 
-            int sockets = MaxSockets(d);
-            if (sockets > 0)
-            {
-                int used = item.SocketedGemAbilityNames != null ? item.SocketedGemAbilityNames.Count : 0;
-                sb.Append($"<color=#9bb0c4>Sockets {used}/{sockets}</color>\n");
-            }
-
             var baseMods = d.GetStatModifiers();
             if (baseMods != null && baseMods.Count > 0)
             {
@@ -126,7 +119,7 @@ namespace STG.CurveDash
             return EquipRules.PreferredSlot(d);
         }
 
-        private static string TypeLabel(ItemData d)
+        public static string TypeLabel(ItemData d)
         {
             switch (d)
             {

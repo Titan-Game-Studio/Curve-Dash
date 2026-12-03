@@ -110,7 +110,7 @@ namespace STG.CurveDash
             canvas.sortingOrder = 490; // under the skill bar (500) and popups
             var scaler = canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
             _root = canvasGO;
 

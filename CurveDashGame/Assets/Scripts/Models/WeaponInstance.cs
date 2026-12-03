@@ -11,7 +11,6 @@ namespace STG.CurveDash
         public ItemRarity Rarity;
         public int ItemLevel;
         public List<StatModifier> Affixes = new List<StatModifier>();
-        public List<AbilityData> DynamicAbilities = new List<AbilityData>();
 
         public List<AbilityData> GetAbilities()
         {
@@ -20,7 +19,6 @@ namespace STG.CurveDash
             {
                 list.AddRange(BaseData.Abilities);
             }
-            list.AddRange(DynamicAbilities);
             return list;
         }
         

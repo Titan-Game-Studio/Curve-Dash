@@ -26,13 +26,19 @@ namespace STG.CurveDash
 
             Container.BindInstance(Prefabs);
 
+            // Crafting currency counters and salvage (currency is never a bag item).
+            Container.Bind<CurrencyWallet>().AsSingle();
+            Container.Bind<SalvageService>().AsSingle();
+
             // Inventory (GDS grid bag + equipment). Initialized after DataManager so the save is available.
             Container.BindInterfacesAndSelfTo<PlayerInventoryService>().AsSingle().NonLazy();
             Container.BindExecutionOrder<PlayerInventoryService>(100);
             Container.Bind<ItemRollService>().AsSingle();
+            Container.Bind<LootOfferService>().AsSingle();
 
             // systems
-            Container.BindInterfacesAndSelfTo<GemSocketService>().AsSingle();
+            // PoE 2 style skill slots: learned gems, actives + linked supports (gems are not socketed in gear).
+            Container.BindInterfacesAndSelfTo<SkillLoadoutService>().AsSingle();
             Container.Bind<GemLevelService>().AsSingle();
             // Stat engine: player ModDB + cached skill/defence outputs, rebuilt on equipment or level change.
             Container.BindInterfacesAndSelfTo<PlayerCalcService>().AsSingle().NonLazy();

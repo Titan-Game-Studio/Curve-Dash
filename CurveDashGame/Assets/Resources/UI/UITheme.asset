@@ -16,5 +16,5 @@ MonoBehaviour:
   HeaderFont: {fileID: 12800000, guid: 7c97367a93d4cc844a4113ad6cf8d2e0, type: 3}
   HeaderTmpFont: {fileID: 11400000, guid: 3cd57b48cb32aa2408ee0460d689be68, type: 2}
   Panel: {fileID: 21300000, guid: aac3208d3a285dd4a98074aa58eaef11, type: 3}
-  Frame: {fileID: 21300000, guid: 77a43d462c8ae4844811f91f6df95130, type: 3}
-  Slot: {fileID: 21300000, guid: 171d3165e83936e47a7a9e983ced7594, type: 3}
+  Frame: {fileID: 21300000, guid: 44e173f0d510e2548ad6e7c1c9bd95ec, type: 3}
+  Slot: {fileID: 21300000, guid: ffa2df7af81a4604ca8cd2b8e5249fb2, type: 3}

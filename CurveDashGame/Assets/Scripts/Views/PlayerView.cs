@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 namespace STG.CurveDash
 {
     [RequireComponent(typeof(Rigidbody))]
-    public class PlayerView : MonoBehaviour, IEquippedLoadout
+    public class PlayerView : MonoBehaviour
     {
         [Inject] private AssetManager _assetManager;
         [Inject] private DataManager _dataManager;
@@ -35,48 +35,15 @@ namespace STG.CurveDash
         private readonly Dictionary<int, GameObject> _cachedAuras = new Dictionary<int, GameObject>();
         private readonly Dictionary<string, GameObject> _cachedCharacters = new Dictionary<string, GameObject>();
 
-        // One runtime WeaponInstance per physical equipped item. Equipping/unequipping (or any
-        // equipment change that triggers a loadout rebuild) re-runs BuildWeaponInstance, which would
-        // otherwise create a brand-new instance and drop everything socketed at runtime. Caching by the
-        // item's Devion adapter keeps its socketed gems (DynamicAbilities) and rolled stats intact
-        // across swaps, so previously-linked gems are never lost.
-        private readonly Dictionary<Inventory.CurveDashItem, WeaponInstance> _weaponInstanceCache = new Dictionary<Inventory.CurveDashItem, WeaponInstance>();
 
-        // Auto-socketing "testing" skill/support gems into empty weapons was a dev convenience, but it
-        // fights the real gem flow: it re-seeds gems every equip and churns against the gems the player
-        // socketed / popped back to the bag. Gems are now fully player-driven, so keep this off.
-        private static readonly bool AutoSocketTestingGems = false;
+        // One runtime WeaponInstance per equipped item, so its rolled damage survives equipment swaps.
+        private readonly Dictionary<Inventory.CurveDashItem, WeaponInstance> _weaponInstanceCache = new Dictionary<Inventory.CurveDashItem, WeaponInstance>();
 
         public WeaponInstance GetWeapon() { return CurrentWeaponInstance; }
 
-        public List<AbilityData> GetArmorRuntimeSockets(EquipmentSlot slot) { return _armorRuntimeSockets.ContainsKey(slot) ? _armorRuntimeSockets[slot] : new List<AbilityData>(); }
-        public int GetArmorMaxSockets(EquipmentSlot slot)
-        {
-            if (_dataManager?.UserData?.EquippedItems != null && _assetManager != null)
-            {
-                if (_dataManager.UserData.EquippedItems.TryGetValue(slot, out string itemId))
-                {
-                    var item = _assetManager.GetItem(itemId);
-                    if (item is ArmorItemData armor)
-                        return armor.MaxSockets;
-                }
-            }
-            return 0; // fallback if not equipped or data missing
-        }
-        public void AddArmorAbility(EquipmentSlot slot, AbilityData ability) { if (!_armorRuntimeSockets.ContainsKey(slot)) _armorRuntimeSockets[slot] = new List<AbilityData>(); _armorRuntimeSockets[slot].Add(ability); }
-        public void RemoveArmorAbility(EquipmentSlot slot, AbilityData ability) { if (_armorRuntimeSockets.ContainsKey(slot)) _armorRuntimeSockets[slot].Remove(ability); }
 
         public string GetEquippedItemName(EquipmentSlot slot) { return _dataManager.UserData.EquippedItems.ContainsKey(slot) ? _dataManager.UserData.EquippedItems[slot] : "None"; }
 
-        // Runtime armor socket storage (slot -> list of abilities)
-        private readonly Dictionary<EquipmentSlot, List<AbilityData>> _armorRuntimeSockets = new Dictionary<EquipmentSlot, List<AbilityData>>();
-
-        // Ensure armor runtime socket entry exists
-        private void EnsureArmorSlotEntry(EquipmentSlot slot)
-        {
-            if (!_armorRuntimeSockets.ContainsKey(slot))
-                _armorRuntimeSockets[slot] = new List<AbilityData>();
-        }
 
         private bool _isInvincible;
         private float _blinkTimer;
@@ -111,42 +78,29 @@ namespace STG.CurveDash
         /// </summary>
         public Transform AuraAnchor => _auraContainerTransform;
 
-        /// <summary>
-        /// Retrieves all abilities socketed inside equipped armor pieces (Helmet, Chest, Gloves, Boots)
-        /// using the DataManager's UserData and AssetManager's catalog.
-        /// </summary>
-        public List<AbilityData> GetEquippedArmorAbilities()
+        [Inject] private SkillLoadoutService _skills;
+
+        /// <summary>The main attack's links: the active gem in skill slot 1 and its supports (PoE 2 style skills).</summary>
+        public List<AbilityData> GetMainSkillLinks()
         {
             var list = new List<AbilityData>();
-            if (_dataManager == null || _assetManager == null || _dataManager.UserData == null || _dataManager.UserData.EquippedItems == null)
-                return list;
+            _skills?.LinksOf(0, list);
+            return list;
+        }
 
-            var slotsToCheck = new List<EquipmentSlot> { EquipmentSlot.Head, EquipmentSlot.Body, EquipmentSlot.Hands, EquipmentSlot.Feet };
-            foreach (var slot in slotsToCheck)
-            {
-                // Static abilities from ScriptableObject armor
-                if (_dataManager.UserData.EquippedItems.TryGetValue(slot, out string itemId))
-                {
-                    var item = _assetManager.GetItem(itemId);
-                    if (item is ArmorItemData armor && armor.Abilities != null)
-                    {
-                        foreach (var ab in armor.Abilities)
-                        {
-                            if (ab != null && !list.Contains(ab))
-                                list.Add(ab);
-                        }
-                    }
-                }
-                // Runtime socketed abilities
-                if (_armorRuntimeSockets.TryGetValue(slot, out var runtimeList))
-                {
-                    foreach (var ab in runtimeList)
-                    {
-                        if (ab != null && !list.Contains(ab))
-                            list.Add(ab);
-                    }
-                }
-            }
+        /// <summary>The supports linked to <paramref name="ability"/>'s skill slot, with the skill itself.</summary>
+        public List<AbilityData> GetLinksFor(AbilityData ability)
+        {
+            var list = new List<AbilityData>();
+            _skills?.LinksFor(ability, list);
+            return list;
+        }
+
+        /// <summary>Every gem in the open skill slots (auras, gem XP).</summary>
+        public List<AbilityData> GetAllSkillAbilities()
+        {
+            var list = new List<AbilityData>();
+            _skills?.AllAbilities(list);
             return list;
         }
 
@@ -181,6 +135,7 @@ namespace STG.CurveDash
             if (_inventory != null)
             {
                 _inventory.EquipmentChanged += OnInventoryEquipmentChanged;
+                _inventory.ItemModified += OnInventoryItemModified;
                 _inventory.Reloaded += RebuildFromEquipment;
             }
             StartCoroutine(InitialEquipmentSync());
@@ -189,9 +144,7 @@ namespace STG.CurveDash
             if (_beltFlaskService != null)
                 _beltFlaskService.ActiveBuffsChanged += ReapplyFlaskBuffsToSheet;
 
-#if UNITY_EDITOR
-            StartCoroutine(ApplyDebugGemsDelayed());
-#endif
+            if (_skills != null) _skills.Changed += SyncActionbarToSockets;
         }
 
         // Waits a frame so the inventory has restored its save, then mirrors the worn equipment onto the character.
@@ -210,7 +163,6 @@ namespace STG.CurveDash
             if (_inventory == null) return;
 
             _dataManager?.UserData?.EquippedItems?.Clear();
-            _armorRuntimeSockets.Clear();
             CurrentWeaponInstance = null;
             _currentWeaponItem = null;
             _beltFlaskService?.SetBelt(null);
@@ -246,24 +198,15 @@ namespace STG.CurveDash
         }
 
 
-#if UNITY_EDITOR
-        // Waits one frame for Devion to finish loading saved equipment, then auto-sockets
-        // debug gems into any weapon that has empty DynamicAbilities. Editor-only.
-        private System.Collections.IEnumerator ApplyDebugGemsDelayed()
-        {
-            yield return null;
-            if (AutoSocketTestingGems && CurrentWeaponInstance != null && CurrentWeaponInstance.DynamicAbilities.Count == 0)
-            {
-                var catalog = _assetManager?.MasterItemCatalog;
-                ItemPickupSystem.AutoLinkTestingAbilities(CurrentWeaponInstance, CurrentWeaponInstance.BaseData, catalog);
-                Debug.Log("<color=yellow>[PlayerView] DEBUG: Applied startup gems to pre-equipped weapon.</color>");
-            }
-        }
-#endif
-
         // The equipped item that owns CurrentWeaponInstance (main-hand weapon).
         private Inventory.CurveDashItem _currentWeaponItem;
         private bool _equipmentSyncPending;
+
+        // A crafted item must rebuild its weapon instance from the new affixes.
+        private void OnInventoryItemModified(Inventory.CurveDashItem item)
+        {
+            if (item != null) _weaponInstanceCache.Remove(item);
+        }
 
         private void OnInventoryEquipmentChanged(EquipmentSlot slot, Inventory.CurveDashItem previous, Inventory.CurveDashItem current)
         {
@@ -287,14 +230,12 @@ namespace STG.CurveDash
         {
             var equipped = _dataManager?.UserData?.EquippedItems;
 
-            // --- tear down the previous item (keep its sockets on the item, PoE-style) ---
+            // --- tear down the previous item ---
             if (previous?.Data != null)
             {
-                SaveSocketsToItem(slot, previous);
                 switch (previous.Data)
                 {
                     case ArmorItemData armor:
-                        _armorRuntimeSockets.Remove(armor.Slot);
                         if (_modularView != null) _modularView.SetPart(armor.Slot, -1);
                         break;
                     case BeltItemData _:
@@ -307,9 +248,6 @@ namespace STG.CurveDash
                     case WeaponData _ when slot == EquipmentSlot.MainHand:
                         if (_currentWeaponItem == previous) { CurrentWeaponInstance = null; _currentWeaponItem = null; }
                         break;
-                    case OffHandData _:
-                        _armorRuntimeSockets.Remove(EquipmentSlot.OffHand);
-                        break;
                 }
                 equipped?.Remove(slot);
             }
@@ -321,8 +259,6 @@ namespace STG.CurveDash
             switch (current.Data)
             {
                 case ArmorItemData armor:
-                    EnsureArmorSlotEntry(armor.Slot);
-                    RestoreArmorSockets(armor.Slot, current);
                     if (_modularView != null) _modularView.SetPartByName(armor.Slot, armor.MeshPartName, armor.ModularPartIndex);
                     break;
                 case BeltItemData belt:
@@ -332,14 +268,8 @@ namespace STG.CurveDash
                 case FlaskItemData flask:
                     _beltFlaskService.AddEquipmentFlask(flask);
                     break;
-                case OffHandData _:
-                    RestoreArmorSockets(EquipmentSlot.OffHand, current);
-                    break;
                 case WeaponData weaponBase when slot == EquipmentSlot.MainHand:
-                    var instance = BuildWeaponInstance(current, weaponBase);
-                    if (AutoSocketTestingGems && instance.DynamicAbilities.Count == 0)
-                        ItemPickupSystem.AutoLinkTestingAbilities(instance, weaponBase, _assetManager?.MasterItemCatalog);
-                    CurrentWeaponInstance = instance;
+                    CurrentWeaponInstance = BuildWeaponInstance(current, weaponBase);
                     _currentWeaponItem = current;
                     break;
             }
@@ -493,12 +423,14 @@ namespace STG.CurveDash
             if (_inventory != null)
             {
                 _inventory.EquipmentChanged -= OnInventoryEquipmentChanged;
+                _inventory.ItemModified -= OnInventoryItemModified;
                 _inventory.Reloaded -= RebuildFromEquipment;
             }
             if (_beltFlaskService != null)
             {
                 _beltFlaskService.ActiveBuffsChanged -= ReapplyFlaskBuffsToSheet;
             }
+            if (_skills != null) _skills.Changed -= SyncActionbarToSockets;
 
             _skinCts?.Cancel();
             _skinCts?.Dispose();
@@ -567,9 +499,7 @@ namespace STG.CurveDash
         /// </summary>
         private WeaponInstance BuildWeaponInstance(Inventory.CurveDashItem adapter, WeaponData weaponBase)
         {
-            // Reuse the cached instance for this exact item so its runtime state — socketed gems
-            // (DynamicAbilities) and rolled damage — survives equipment swaps. Without this, swapping
-            // any gear rebuilds the weapon from scratch and previously-linked gems disappear.
+            // Reuse the cached instance for this exact item so its rolled damage survives equipment swaps.
             if (adapter != null
                 && _weaponInstanceCache.TryGetValue(adapter, out var cached)
                 && cached != null
@@ -582,248 +512,22 @@ namespace STG.CurveDash
                 ? WeaponInstance.FromRolled(weaponBase, adapter.RolledRarity, adapter.RolledItemLevel, adapter.RolledAffixes)
                 : new WeaponInstance(weaponBase, weaponBase.Rarity);
 
-            // Restore gems socketed in a previous session (persisted on the item). Leaving the list
-            // empty when there are none lets the caller auto-seed testing gems for a brand-new weapon.
-            if (adapter != null && adapter.SocketedGemAbilityNames != null && adapter.SocketedGemAbilityNames.Count > 0)
-            {
-                instance.DynamicAbilities.Clear();
-                foreach (var gemName in adapter.SocketedGemAbilityNames)
-                {
-                    var ability = ResolveAbilityByName(gemName);
-                    if (ability != null) instance.DynamicAbilities.Add(ability);
-                }
-            }
-
             if (adapter != null)
                 _weaponInstanceCache[adapter] = instance;
 
             return instance;
         }
 
-        // Rebuilds an armor slot's runtime sockets from the gems persisted on its adapter, so a piece
-        // keeps its gems when re-equipped (and across save/load).
-        private void RestoreArmorSockets(EquipmentSlot slot, Inventory.CurveDashItem adapter)
-        {
-            var list = new List<AbilityData>();
-            if (adapter != null && adapter.SocketedGemAbilityNames != null)
-            {
-                foreach (var gemName in adapter.SocketedGemAbilityNames)
-                {
-                    var ability = ResolveAbilityByName(gemName);
-                    if (ability != null) list.Add(ability);
-                }
-            }
-            _armorRuntimeSockets[slot] = list;
-        }
-
-        /// <summary>
-        /// Writes the current runtime sockets (weapon DynamicAbilities + armor/off-hand sockets) onto the equipped
-        /// inventory items and saves, so socketed gems survive swaps and restarts.
-        /// </summary>
-        public void PersistSocketedGems()
-        {
-            if (_inventory == null) return;
-            foreach (var (slot, item) in _inventory.EquippedItems)
-                SaveSocketsToItem(slot, item);
-            _inventory.Save();
-        }
-
-        private void SaveSocketsToItem(EquipmentSlot slot, Inventory.CurveDashItem item)
-        {
-            if (item?.Data == null) return;
-            if (item.Data is WeaponData && slot == EquipmentSlot.MainHand)
-            {
-                if (_currentWeaponItem == item && CurrentWeaponInstance != null)
-                    item.SocketedGemAbilityNames = AbilityNames(CurrentWeaponInstance.DynamicAbilities);
-            }
-            else if (item.Data is ArmorItemData armor)
-            {
-                if (_armorRuntimeSockets.TryGetValue(armor.Slot, out var list)) item.SocketedGemAbilityNames = AbilityNames(list);
-            }
-            else if (item.Data is OffHandData)
-            {
-                if (_armorRuntimeSockets.TryGetValue(EquipmentSlot.OffHand, out var list)) item.SocketedGemAbilityNames = AbilityNames(list);
-            }
-        }
-
-        /// <summary>Puts gems back into the bag (used when a gem is unsocketed or replaced).</summary>
-        private void ReturnSocketedGemsToInventory(System.Collections.Generic.IEnumerable<AbilityData> abilities)
-        {
-            if (abilities == null || _inventory == null) return;
-            foreach (var ability in abilities)
-            {
-                var gem = FindGemByAbility(ability);
-                if (gem == null) continue; // innate (non-gem) ability → nothing to return
-                if (_inventory.AddNew(gem) != null)
-                    Debug.Log($"<color=cyan>[Gems] Returned gem '{gem.name}' to the bag.</color>");
-                else
-                    Debug.LogWarning($"[Gems] Bag full — gem '{gem.name}' was lost.");
-            }
-        }
-
-
-
-        /// <summary>
-        /// Maps a socketed <see cref="AbilityData"/> back to the <see cref="GemItemData"/> that carries it,
-        /// scanning the master item catalog. Returns null for innate (non-gem) abilities. Used by the
-        /// interactive socket UI to show a gem's socket colour and stats.
-        /// </summary>
-        public GemItemData FindGemByAbility(AbilityData ability)
-        {
-            if (ability == null) return null;
-            var catalog = _assetManager?.MasterItemCatalog;
-            if (catalog?.Items == null) return null;
-            foreach (var item in catalog.Items)
-                if (item is GemItemData g && g.EmbeddedAbility == ability) return g;
-            return null;
-        }
-
-        /// <summary>
-        /// Removes a player-socketed gem (runtime ability) from the given equipment slot, pops it back to
-        /// the Inventory bag, persists the new layout and re-syncs the Actionbar. Only runtime sockets are
-        /// touched — innate abilities baked into the item asset are never removed. Returns true on success.
-        /// Called by the interactive socket UI (GemTreePanel).
-        /// </summary>
-        public bool UnsocketGem(EquipmentSlot slot, AbilityData ability)
-        {
-            if (ability == null) return false;
-
-            bool removed;
-            if (slot == EquipmentSlot.MainHand)
-                removed = CurrentWeaponInstance != null && CurrentWeaponInstance.DynamicAbilities.Remove(ability);
-            else
-                removed = _armorRuntimeSockets.TryGetValue(slot, out var list) && list.Remove(ability);
-
-            if (!removed) return false;
-
-            ReturnSocketedGemsToInventory(new[] { ability });
-            PersistSocketedGems();
-            SyncActionbarToSockets();
-            return true;
-        }
-
-        /// <summary>
-        /// Sockets a gem into the first empty runtime socket of the given slot, persists and re-syncs.
-        /// Does NOT touch the Devion gem instance in the bag — the caller removes the consumed gem item.
-        /// Returns false if the slot is full or the gem carries no ability. Used by the socket popup.
-        /// </summary>
-        public bool SocketGemIntoSlot(EquipmentSlot slot, GemItemData gem)
-        {
-            if (gem == null || gem.EmbeddedAbility == null) return false;
-            var list = RuntimeListForSlot(slot, create: true);
-            if (list == null || list.Count >= MaxSocketsForSlot(slot)) return false;
-
-            list.Add(gem.EmbeddedAbility);
-            PersistSocketedGems();
-            SyncActionbarToSockets();
-            return true;
-        }
-
-        /// <summary>
-        /// Replaces the gem ability currently in a slot with a new gem (same socket position), popping the
-        /// old gem back to the bag. The caller removes the consumed new gem item from the bag. Returns false
-        /// if the old ability is not socketed here. Used by the socket popup's "replace" action.
-        /// </summary>
-        public bool ReplaceGemAtSlot(EquipmentSlot slot, AbilityData oldAbility, GemItemData newGem)
-        {
-            if (oldAbility == null || newGem == null || newGem.EmbeddedAbility == null) return false;
-            var list = RuntimeListForSlot(slot, create: false);
-            if (list == null) return false;
-            int idx = list.IndexOf(oldAbility);
-            if (idx < 0) return false;
-
-            list[idx] = newGem.EmbeddedAbility;
-            ReturnSocketedGemsToInventory(new[] { oldAbility });
-            PersistSocketedGems();
-            SyncActionbarToSockets();
-            return true;
-        }
-
-        /// <summary>Max sockets for a slot: the weapon's MaxSockets for MainHand, else the equipped armor/off-hand's.</summary>
-        public int MaxSocketsForSlot(EquipmentSlot slot)
-        {
-            if (slot == EquipmentSlot.MainHand)
-                return CurrentWeaponInstance?.BaseData != null ? CurrentWeaponInstance.BaseData.MaxSockets : 0;
-
-            if (_dataManager?.UserData?.EquippedItems != null && _assetManager != null
-                && _dataManager.UserData.EquippedItems.TryGetValue(slot, out string itemId))
-            {
-                var item = _assetManager.GetItem(itemId);
-                if (item is ArmorItemData armor) return armor.MaxSockets;
-                if (item is OffHandData off) return off.MaxSockets;
-            }
-            return 0;
-        }
-
-        // The actual mutable runtime socket list backing a slot — weapon DynamicAbilities for MainHand,
-        // else the armor/off-hand runtime dictionary entry. Returns null when there is nothing to back it.
-        private List<AbilityData> RuntimeListForSlot(EquipmentSlot slot, bool create)
-        {
-            if (slot == EquipmentSlot.MainHand)
-                return CurrentWeaponInstance?.DynamicAbilities;
-            if (_armorRuntimeSockets.TryGetValue(slot, out var list)) return list;
-            if (!create) return null;
-            var fresh = new List<AbilityData>();
-            _armorRuntimeSockets[slot] = fresh;
-            return fresh;
-        }
-
-        /// <summary>Raised when the set of socketed active skills changes (drives the skill bar HUD).</summary>
+        /// <summary>Raised when the skill slots change (drives the skill bar HUD).</summary>
         public event Action SocketedSkillsChanged;
 
-        /// <summary>Active (non-Aura) skills socketed across the weapon and armor, in display order.</summary>
-        public List<AbilityData> GetSocketedActiveSkills()
-        {
-            var actives = new List<AbilityData>();
-            if (CurrentWeaponInstance != null) CollectActiveSkills(CurrentWeaponInstance.DynamicAbilities, actives);
-            foreach (var kvp in _armorRuntimeSockets) CollectActiveSkills(kvp.Value, actives);
-            return actives;
-        }
+        /// <summary>Active (non-aura) skills in the open skill slots, in slot order.</summary>
+        public List<AbilityData> GetSocketedActiveSkills() => _skills != null ? _skills.ActiveSkills() : new List<AbilityData>();
 
-        /// <summary>Notifies the skill bar that socketed skills changed (socket, unsocket, equip, load).</summary>
+        /// <summary>Notifies the skill bar that the skills changed.</summary>
         public void SyncActionbarToSockets()
         {
             SocketedSkillsChanged?.Invoke();
-        }
-
-        // Adds every active (non-Aura) PoE skill from a socket list into dest (no duplicates).
-        private static void CollectActiveSkills(List<AbilityData> source, List<AbilityData> dest)
-        {
-            if (source == null) return;
-            foreach (var ab in source)
-                if (ab is PoEAbility poe && poe.SkillType != PoEAbilityType.Aura && !dest.Contains(ab))
-                    dest.Add(ab);
-        }
-
-
-
-        // Resolves a saved AbilityData asset name back to the live AbilityData. Searches socketable gems
-        // in the master catalog first, then the broader ability pool used for auto-linking.
-        private AbilityData ResolveAbilityByName(string abilityName)
-        {
-            if (string.IsNullOrEmpty(abilityName)) return null;
-
-            var catalog = _assetManager?.MasterItemCatalog;
-            if (catalog != null && catalog.Items != null)
-            {
-                foreach (var item in catalog.Items)
-                    if (item is GemItemData gem && gem.EmbeddedAbility != null && gem.EmbeddedAbility.name == abilityName)
-                        return gem.EmbeddedAbility;
-            }
-
-            foreach (var ab in ItemPickupSystem.GetAvailableAbilities(catalog))
-                if (ab != null && ab.name == abilityName) return ab;
-
-            return null;
-        }
-
-        private static List<string> AbilityNames(List<AbilityData> abilities)
-        {
-            var names = new List<string>();
-            if (abilities != null)
-                foreach (var a in abilities)
-                    if (a != null) names.Add(a.name);
-            return names;
         }
 
         private void UpdateRangeVisualizer()

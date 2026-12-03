@@ -76,16 +76,12 @@ namespace STG.CurveDash
             System.Collections.Generic.List<GameObject> extraCastVFXs = new System.Collections.Generic.List<GameObject>();
             System.Collections.Generic.List<GameObject> extraImpactVFXs = new System.Collections.Generic.List<GameObject>();
 
-            // Query socketed support gems from the PlayerView's CurrentWeaponInstance and equipped armor
+            // Supports linked to this skill
             var playerView = user.GetComponent<PlayerView>();
             if (playerView != null)
             {
-                var allAbilities = new System.Collections.Generic.List<AbilityData>();
-                if (playerView.CurrentWeaponInstance != null)
-                {
-                    allAbilities.AddRange(playerView.CurrentWeaponInstance.GetAbilities());
-                }
-                allAbilities.AddRange(playerView.GetEquippedArmorAbilities());
+                // Only the supports linked to this skill's slot apply (PoE 2 style skill slots).
+                var allAbilities = playerView.GetLinksFor(this);
 
                 foreach (var ab in allAbilities)
                 {
@@ -190,10 +186,7 @@ namespace STG.CurveDash
             var playerView = user != null ? user.GetComponent<PlayerView>() : null;
             if (playerView != null)
             {
-                var allAbilities = new System.Collections.Generic.List<AbilityData>();
-                if (playerView.CurrentWeaponInstance != null)
-                    allAbilities.AddRange(playerView.CurrentWeaponInstance.GetAbilities());
-                allAbilities.AddRange(playerView.GetEquippedArmorAbilities());
+                var allAbilities = playerView.GetLinksFor(this);
 
                 foreach (var ab in allAbilities)
                 {

@@ -40,10 +40,17 @@ namespace STG.CurveDash
         // Bag + equipment (GDS inventory). Replaces the Devion InventoryManager save; old Devion saves are ignored.
         public STG.CurveDash.Inventory.InventorySaveData Inventory = new STG.CurveDash.Inventory.InventorySaveData();
 
+        // Crafting currency counters (CurrencyWallet). Currency is never a bag item.
+        public List<STG.CurveDash.Inventory.CurrencyEntry> Currency = new List<STG.CurveDash.Inventory.CurrencyEntry>();
+
         // Player-owned stat BaseValues (Free Points, allocated Strength/Dexterity/Intelligence).
         public System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry> CharacterStats = new System.Collections.Generic.List<STG.CurveDash.Stats.StatSaveEntry>();
 
         // Gem level progression (ability.name → level + XP)
         public System.Collections.Generic.List<GemProgressEntry> GemProgress = new System.Collections.Generic.List<GemProgressEntry>();
+
+        // PoE 2 style skills (SkillLoadoutService): gems learned for good, and what sits in each skill slot.
+        public List<string> KnownGems = new List<string>();
+        public List<SkillSlotSave> SkillSlots = new List<SkillSlotSave>();
     }
 }

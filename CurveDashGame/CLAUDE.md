@@ -39,7 +39,11 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 - `CurveDashInventoryStore` (GDS `Store`): ghost drag state, `UiOpen`, and `ItemTapped`. Dropping outside the window or closing it returns the ghost item to the bag.
 - `CurveDashInventoryInput`: drag-and-drop through Input System `Pointer.current` (touch + mouse). A tap opens `ItemActionSheet`.
 - `CurveDashInventoryWindow`: binds `GridBagView` and `SetBagView`, and runs a responsive layout for portrait screens. GDS views only listen while enabled, so the bag view is re-initialised each time the window opens.
-- `ItemActionSheet` (equip, details, sockets, roll, destroy), `ItemRollUI`, `EquipmentSocketUI`, `ItemTooltipText`, `UIStatBar` (HUD vitals) and `ActionbarCooldownUI` (skill bar).
+- `ItemActionSheet` (equip, details, roll, destroy), `ItemRollUI`, `ItemTooltipText` and `UIStatBar` (HUD vitals).
+
+### Skills (PoE 2 style)
+- Gems are not socketed in gear. `SkillLoadoutService` (Zenject singleton) owns the known gems and 6 skill slots: an active gem plus up to 3 linked supports each. Slot 1 is the main attack (`CombatSystem`), the others auto-cast (`AutoCastSystem`) or, for auras, stay up (`AuraSystem`). A run opens 3 slots and one more per act cleared.
+- Picking up a gem learns it (`ItemPickupSystem` → `Learn`). `PlayerView.GetMainSkillLinks` / `GetLinksFor` / `GetAllSkillAbilities` expose the slots to combat. `SkillsScreen` edits them.
 
 ### Patched third-party code
 - `Assets/GDS/Core.UGUI/Views/Grid/GridBagView.cs` `Update` uses `Pointer.current` (the original used `Mouse.current`). Re-importing GDS reverts this.

@@ -160,7 +160,7 @@ namespace STG.CurveDash
                         if (ab is SupportAbilityData s && s.IsCompatible(aura)) mult *= s.GetDurationMultiplier();
                 }
             }
-            foreach (var ab in pv.GetEquippedArmorAbilities())
+            foreach (var ab in pv.GetLinksFor(aura))
                 if (ab is SupportAbilityData s && s.IsCompatible(aura)) mult *= s.GetDurationMultiplier();
 
             return mult;
@@ -183,7 +183,7 @@ namespace STG.CurveDash
                 }
             }
 
-            foreach (var ab in playerViewComponent.GetEquippedArmorAbilities())
+            foreach (var ab in playerViewComponent.GetAllSkillAbilities())
             {
                 if (ab is PoEAbility active && active.SkillType == PoEAbilityType.Aura && !result.Contains(active))
                     result.Add(active);

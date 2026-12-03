@@ -28,17 +28,22 @@ namespace STG.CurveDash.Inventory
         public event Action Reloaded;
         /// <summary>Raised after any change to bag or equipment (convenience for UIs / autosave).</summary>
         public event Action Changed;
+        /// <summary>Raised when an item's rolled state changed in place (crafting), before an equipped item is reapplied.</summary>
+        public event Action<CurveDashItem> ItemModified;
 
         private readonly AssetManager _assetManager;
         private readonly DataManager _dataManager;
+        private readonly CurrencyWallet _wallet;
         private readonly Dictionary<EquipmentSlot, CurveDashItem> _lastEquipped = new Dictionary<EquipmentSlot, CurveDashItem>();
         private bool _enforcingRules;
+        private List<CurveDashItem> _bumpSink; // collects items hand rules take off during EquipReplacing
         private bool _loading;
 
-        public PlayerInventoryService(AssetManager assetManager, DataManager dataManager)
+        public PlayerInventoryService(AssetManager assetManager, DataManager dataManager, [Zenject.InjectOptional] CurrencyWallet wallet = null)
         {
             _assetManager = assetManager;
             _dataManager = dataManager;
+            _wallet = wallet;
 
             Bag = new GridBag { Name = "Inventory", Size = new Size(BagWidth, BagHeight) };
             Bag.Init();
@@ -165,6 +170,28 @@ namespace STG.CurveDash.Inventory
             return RemoveFromBag(item);
         }
 
+        /// <summary>
+        /// Call after changing an item's rolled state in place (crafting). An equipped item is taken off and put back
+        /// so every listener reapplies its stats.
+        /// </summary>
+        public void NotifyItemModified(CurveDashItem item)
+        {
+            if (item == null) return;
+            ItemModified?.Invoke(item);
+            var slot = FindEquippedSlot(item);
+            if (slot.HasValue)
+            {
+                var s = Equipment.GetSlot(slot.Value);
+                _enforcingRules = true; // the same item comes straight back: skip hand rules for the gap
+                try { s.Item = null; Equipment.NotifyChanged(s); }
+                finally { _enforcingRules = false; }
+                s.Item = item;
+                Equipment.NotifyChanged(s);
+            }
+            else if (InBag(item)) Bag.NotifyChanged(item);
+            else RaiseChanged();
+        }
+
         // ------------------------------------------------------------------ equipment
 
         /// <summary>
@@ -190,6 +217,24 @@ namespace STG.CurveDash.Inventory
 
             SetEquipped(target.Value, item);
             return true;
+        }
+
+        /// <summary>
+        /// Equips a new item that is not in the bag (a loot pick). Returns every item it takes off: the previous item
+        /// of the slot plus any the hand rules remove (a two-hander clears the off-hand). The caller salvages them.
+        /// </summary>
+        public List<CurveDashItem> EquipReplacing(CurveDashItem item, EquipmentSlot? slot = null)
+        {
+            var removed = new List<CurveDashItem>();
+            if (item?.Data == null) return removed;
+            var target = slot ?? PickSlotFor(item.Data);
+            if (!target.HasValue || !EquipRules.CanGoInSlot(item.Data, target.Value)) return removed;
+            var previous = Equipment.Get(target.Value);
+            if (previous != null) removed.Add(previous);
+            _bumpSink = removed;
+            try { SetEquipped(target.Value, item); }
+            finally { _bumpSink = null; }
+            return removed;
         }
 
         /// <summary>Moves the item in <paramref name="slot"/> back to the bag. False if the bag is full.</summary>
@@ -261,7 +306,8 @@ namespace STG.CurveDash.Inventory
                 var bumped = Equipment.Get(bumpSlot);
                 if (bumped == null) return;
                 SetEquipped(bumpSlot, null);
-                if (!AddToBag(bumped))
+                if (_bumpSink != null) _bumpSink.Add(bumped);
+                else if (!AddToBag(bumped))
                     Debug.LogWarning($"[PlayerInventory] Bag full — {bumped} was unequipped by hand rules and could not be stored.");
             }
             finally
@@ -330,6 +376,7 @@ namespace STG.CurveDash.Inventory
         public void Load()
         {
             var save = _dataManager?.UserData?.Inventory;
+            bool migrated = false;
             _loading = true;
             try
             {
@@ -344,6 +391,22 @@ namespace STG.CurveDash.Inventory
                     var data = _assetManager?.GetItem(saved.Asset);
                     if (data == null) { Debug.LogWarning($"[PlayerInventory] Unknown item asset '{saved.Asset}' in save — skipped."); continue; }
                     var item = FromSaved(saved, data);
+
+                    // Currency is a wallet counter now: old bag stacks move into the wallet.
+                    if (data is CurrencyItemData cur && _wallet != null)
+                    {
+                        _wallet.Add(CurrencyWallet.FromLegacy(cur.CurrencyType), Mathf.Max(1, saved.Stack));
+                        migrated = true;
+                        continue;
+                    }
+
+                    // There is no bag for gear any more: old bag gear is salvaged into currency.
+                    if (saved.Location == BagLocation && !(data is GemItemData) && _wallet != null)
+                    {
+                        foreach (var (c, n) in SalvageService.YieldOf(item)) _wallet.Add(c, n);
+                        migrated = true;
+                        continue;
+                    }
 
                     if (saved.Location != BagLocation && Enum.TryParse(saved.Location, out EquipmentSlot slot))
                     {
@@ -364,6 +427,7 @@ namespace STG.CurveDash.Inventory
             Equipment.NotifyReset();
             Reloaded?.Invoke();
             Changed?.Invoke();
+            if (migrated) Save();
         }
 
         private static SavedItem ToSaved(CurveDashItem item, string location, int x, int y)
