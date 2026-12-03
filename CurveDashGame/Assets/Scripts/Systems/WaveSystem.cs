@@ -83,6 +83,10 @@ namespace STG.CurveDash
         public event Action<WaveSystem> Changed;
         /// <summary>Raised once when the boss wave is cleared (before the act loops).</summary>
         public event Action<WaveSystem> ActCleared;
+        /// <summary>Raised when a mini boss or boss wave is cleared, with that wave's kind.</summary>
+        public event Action<WaveSystem, WaveKind> BossCleared;
+        /// <summary>Raised when the run starts over (<see cref="ResetAct"/>).</summary>
+        public event Action RunReset;
 
         WaveDef CurrentDef => _waveIndex >= 0 && _waveIndex < Act.Waves.Count ? Act.Waves[_waveIndex] : null;
 
@@ -134,6 +138,7 @@ namespace STG.CurveDash
             Alive = 0;
             Phase = WavePhase.Idle;
             Changed?.Invoke(this);
+            RunReset?.Invoke();
         }
 
         public void Tick()
@@ -174,7 +179,8 @@ namespace STG.CurveDash
             _waveIndex = index;
             _stamp++;
             var def = CurrentDef;
-            _toSpawn = Mathf.Max(0, def.Count);
+            float countMult = MapModifierService.Current?.MonsterCountMultiplier ?? 1f;
+            _toSpawn = Mathf.Max(0, Mathf.RoundToInt(def.Count * countMult));
             _bossPending = def.Kind != WaveKind.Normal;
             _timer = 0f;
             Alive = 0;
@@ -186,6 +192,7 @@ namespace STG.CurveDash
         void WaveCleared()
         {
             bool actDone = _waveIndex + 1 >= Act.Waves.Count;
+            var kind = Kind;
             Phase = WavePhase.Break;
             _timer = actDone ? ActClearBreak : Act.WaveBreak;
             if (actDone)
@@ -195,6 +202,7 @@ namespace STG.CurveDash
                 Loop++;
             }
             Changed?.Invoke(this);
+            if (kind != WaveKind.Normal) BossCleared?.Invoke(this, kind);
         }
 
         void SpawnNext(Vector3 playerPos)
@@ -225,6 +233,13 @@ namespace STG.CurveDash
             ref var ec = ref enemyPool.Get(e);
             ec.Rank = rank;
             ec.Wave = _stamp;
+
+            var map = MapModifierService.Current;
+            if (map != null)
+            {
+                lifeMult = Mathf.Max(1f, lifeMult) * map.MonsterLifeMultiplier;
+                ec.MoveSpeed *= map.MonsterSpeedMultiplier;
+            }
 
             if (healthPool.Has(e) && lifeMult > 1f)
             {

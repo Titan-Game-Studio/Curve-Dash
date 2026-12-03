@@ -253,49 +253,11 @@ namespace STG.CurveDash
         void ApplyToSheet(Stats.StatsHandler handler)
         {
             _sheetDirty = false;
-            if (_sheetApplied != null && _sheetApplied != handler) RemoveFromSheet(_sheetApplied);
+            if (_sheetApplied != null && _sheetApplied != handler) LegacySheetBridge.Remove(_sheetApplied, _sheetSource);
             _sheetApplied = handler;
-            RemoveFromSheet(handler);
-
             _mods.Clear();
             _committed?.AppendModifiers(_mods);
-            foreach (var m in _mods)
-            {
-                if (m.Op != ModOp.Base) continue;
-                foreach (var name in SheetStats(m.Stat))
-                    handler.GetStat(name)?.AddModifier(new Stats.StatMod(m.Value, Stats.StatModType.Flat, _sheetSource));
-            }
-            handler.onUpdate?.Invoke();
-        }
-
-        void RemoveFromSheet(Stats.StatsHandler handler)
-        {
-            foreach (var name in AllSheetStats) handler.GetStat(name)?.RemoveModifiersFromSource(_sheetSource);
-        }
-
-        static readonly string[] AllSheetStats =
-            { "Heart", "Mana", "Armor", "Evasion Rating", "Fire Resistance", "Cold Resistance", "Lightning Resistance", "Chaos Resistance", "Life Regeneration" };
-
-        static readonly string[] None = Array.Empty<string>();
-        static readonly string[] Elemental = { "Fire Resistance", "Cold Resistance", "Lightning Resistance" };
-
-        /// <summary>Legacy sheet stats a flat passive value of <paramref name="stat"/> goes to.</summary>
-        static string[] SheetStats(StatId stat)
-        {
-            switch (stat)
-            {
-                case StatId.Life: return new[] { "Heart" };
-                case StatId.Mana: return new[] { "Mana" };
-                case StatId.Armour: return new[] { "Armor" };
-                case StatId.Evasion: return new[] { "Evasion Rating" };
-                case StatId.LifeRegen: return new[] { "Life Regeneration" };
-                case StatId.FireResist: return new[] { "Fire Resistance" };
-                case StatId.ColdResist: return new[] { "Cold Resistance" };
-                case StatId.LightningResist: return new[] { "Lightning Resistance" };
-                case StatId.ChaosResist: return new[] { "Chaos Resistance" };
-                case StatId.ElementalResist: return Elemental;
-                default: return None;
-            }
+            LegacySheetBridge.Apply(handler, _sheetSource, _mods);
         }
 
         // ------------------------------------------------------------------ text
@@ -313,59 +275,7 @@ namespace STG.CurveDash
             }
         }
 
-        public static string DescribeMod(StatId stat, ModOp op, float value, ModScope scope = ModScope.None)
-        {
-            string name = StatName(stat);
-            if (scope == ModScope.Spell) name = "Spell " + name;
-            else if (scope == ModScope.Attack) name = "Attack " + name;
-            string v = Mathf.Abs(value).ToString("0.#");
-            switch (op)
-            {
-                case ModOp.Inc: return value >= 0 ? $"{v}% increased {name}" : $"{v}% reduced {name}";
-                case ModOp.More: return value >= 0 ? $"{v}% more {name}" : $"{v}% less {name}";
-                default:
-                    bool percent = stat == StatId.FireResist || stat == StatId.ColdResist || stat == StatId.LightningResist
-                                   || stat == StatId.ChaosResist || stat == StatId.ElementalResist || stat == StatId.CritMultiplier;
-                    string sign = value >= 0 ? "+" : "-";
-                    if (stat == StatId.Life || stat == StatId.Mana) return $"{sign}{v} to maximum {name}";
-                    return $"{sign}{v}{(percent ? "%" : "")} to {name}";
-            }
-        }
-
-        static string StatName(StatId stat)
-        {
-            switch (stat)
-            {
-                case StatId.Life: return "Life";
-                case StatId.Mana: return "Mana";
-                case StatId.AllAttributes: return "all Attributes";
-                case StatId.Damage: return "Damage";
-                case StatId.PhysicalDamage: return "Physical Damage";
-                case StatId.ElementalDamage: return "Elemental Damage";
-                case StatId.FireDamage: return "Fire Damage";
-                case StatId.ColdDamage: return "Cold Damage";
-                case StatId.LightningDamage: return "Lightning Damage";
-                case StatId.AttackSpeed: return "Attack Speed";
-                case StatId.CastSpeed: return "Cast Speed";
-                case StatId.CritChance: return "Critical Strike Chance";
-                case StatId.CritMultiplier: return "Critical Strike Multiplier";
-                case StatId.ElementalResist: return "all Elemental Resistances";
-                case StatId.FireResist: return "Fire Resistance";
-                case StatId.ColdResist: return "Cold Resistance";
-                case StatId.LightningResist: return "Lightning Resistance";
-                case StatId.ChaosResist: return "Chaos Resistance";
-                case StatId.LifeRegen: return "Life Regeneration per second";
-                default:
-                    // Split CamelCase: "MovementSpeed" -> "Movement Speed".
-                    var s = stat.ToString();
-                    var sb = new System.Text.StringBuilder(s.Length + 4);
-                    for (int i = 0; i < s.Length; i++)
-                    {
-                        if (i > 0 && char.IsUpper(s[i])) sb.Append(' ');
-                        sb.Append(s[i]);
-                    }
-                    return sb.ToString();
-            }
-        }
+        public static string DescribeMod(StatId stat, ModOp op, float value, ModScope scope = ModScope.None) =>
+            ModText.Describe(stat, op, value, scope);
     }
 }

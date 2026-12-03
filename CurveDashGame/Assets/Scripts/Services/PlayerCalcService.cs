@@ -111,6 +111,18 @@ namespace STG.CurveDash
             _dirty = true;
         }
 
+        readonly List<Modifier> _runMods = new List<Modifier>();
+
+        /// <summary>Run boon modifiers (<see cref="RunBoonService"/>), each tagged with its boon as the source.</summary>
+        public IReadOnlyList<Modifier> RunModifiers => _runMods;
+
+        public void SetRunModifiers(IReadOnlyList<Modifier> mods)
+        {
+            _runMods.Clear();
+            if (mods != null) _runMods.AddRange(mods);
+            _dirty = true;
+        }
+
         /// <summary>Rebuilds if anything changed since the last call.</summary>
         public void Refresh()
         {
@@ -195,6 +207,8 @@ namespace STG.CurveDash
                 Passives.AppendModifiers(_passiveScratch);
                 foreach (var m in _passiveScratch) db.Add(m); // each mod already carries its node as source
             }
+
+            foreach (var m in _runMods) db.Add(m);
 
             if (equipment != null)
             {

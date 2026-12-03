@@ -307,9 +307,10 @@ namespace STG.CurveDash
 
                 foreach (var enemyHit in playerHitByEnemyFilter)
                 {
-                    if (playerStatService.TakeDamage(15f, GameOver))
+                    float hit = 15f * (MapModifierService.Current?.MonsterDamageMultiplier ?? 1f);
+                    if (playerStatService.TakeDamage(hit, GameOver))
                     {
-                        ShowPlayerDamageNumber(15f);
+                        ShowPlayerDamageNumber(hit);
 
                         var ball = playerFilter.GetRawEntities()[0];
                         ref var viewLink = ref viewLinkPool.Get(ball);

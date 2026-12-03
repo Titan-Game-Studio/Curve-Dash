@@ -33,6 +33,7 @@ namespace STG.CurveDash
             ("Gear", () => EquipmentScreen.Instance),
             ("Skills", () => SkillsScreen.Instance),
             ("Tree", () => PassiveTreeScreen.Instance),
+            ("Map", () => MapModsScreen.Instance),
         };
 
         Canvas _canvas;

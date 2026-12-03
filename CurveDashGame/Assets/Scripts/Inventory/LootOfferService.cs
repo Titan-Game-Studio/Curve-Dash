@@ -55,7 +55,8 @@ namespace STG.CurveDash.Inventory
         public void OfferFor(CurveDashItem dropped)
         {
             if (dropped?.Data == null) return;
-            var offer = new Offer { ItemLevel = Mathf.Max(1, dropped.EffectiveItemLevel) };
+            int mapLevels = MapModifierService.Current?.ItemLevelBonus ?? 0;
+            var offer = new Offer { ItemLevel = Mathf.Max(1, dropped.EffectiveItemLevel + mapLevels) };
             offer.Options.Add(dropped);
             while (offer.Options.Count < OptionCount)
             {
@@ -198,10 +199,11 @@ namespace STG.CurveDash.Inventory
         static ItemRarity RollRarity()
         {
             float r = UnityEngine.Random.value;
-            if (r < 0.45f) return ItemRarity.Normal;
-            if (r < 0.80f) return ItemRarity.Magic;
-            if (r < 0.97f) return ItemRarity.Rare;
-            return ItemRarity.Unique;
+            var rarity = r < 0.45f ? ItemRarity.Normal : r < 0.80f ? ItemRarity.Magic : r < 0.97f ? ItemRarity.Rare : ItemRarity.Unique;
+            // Map modifiers: a chance to move Normal / Magic up one tier.
+            float upgrade = MapModifierService.Current?.RarityUpgradeChance ?? 0f;
+            if (upgrade > 0f && rarity < ItemRarity.Rare && UnityEngine.Random.value < upgrade) rarity++;
+            return rarity;
         }
     }
 }

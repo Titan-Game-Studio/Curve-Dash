@@ -56,5 +56,8 @@ namespace STG.CurveDash
         // Passive tree: the chosen class start node (-1 = not chosen yet) and the other allocated node ids.
         public int PassiveStart = -1;
         public List<int> PassiveNodes = new List<int>();
+
+        // Map modifier ids chosen for runs (MapModifierService).
+        public List<string> MapMods = new List<string>();
     }
 }

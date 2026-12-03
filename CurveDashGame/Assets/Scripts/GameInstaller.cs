@@ -43,6 +43,8 @@ namespace STG.CurveDash
             // Stat engine: player ModDB + cached skill/defence outputs, rebuilt on equipment or level change.
             Container.BindInterfacesAndSelfTo<PlayerCalcService>().AsSingle().NonLazy();
             Container.BindInterfacesAndSelfTo<PassiveTreeService>().AsSingle().NonLazy();
+            Container.BindInterfacesAndSelfTo<RunBoonService>().AsSingle().NonLazy();
+            Container.BindInterfacesAndSelfTo<MapModifierService>().AsSingle().NonLazy();
             Container.Bind<BeltFlaskService>().AsSingle();
 
 

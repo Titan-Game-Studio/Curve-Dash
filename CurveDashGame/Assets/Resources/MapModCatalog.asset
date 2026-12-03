@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52a04d600913b794f9eca5ba30db4855, type: 3}
+  m_Name: MapModCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::STG.CurveDash.MapModCatalog
+  Mods:
+  - Id: hardened
+    Name: Hardened Foes
+    MonsterLife: 50
+    MonsterDamage: 0
+    MonsterSpeed: 0
+    MonsterCount: 0
+    Experience: 15
+    ItemRarity: 10
+    ItemLevelBonus: 0
+  - Id: savage
+    Name: Savage Foes
+    MonsterLife: 0
+    MonsterDamage: 40
+    MonsterSpeed: 0
+    MonsterCount: 0
+    Experience: 15
+    ItemRarity: 10
+    ItemLevelBonus: 0
+  - Id: swift
+    Name: Swift Foes
+    MonsterLife: 0
+    MonsterDamage: 0
+    MonsterSpeed: 25
+    MonsterCount: 0
+    Experience: 10
+    ItemRarity: 10
+    ItemLevelBonus: 0
+  - Id: teeming
+    Name: Teeming
+    MonsterLife: 0
+    MonsterDamage: 0
+    MonsterSpeed: 0
+    MonsterCount: 40
+    Experience: 25
+    ItemRarity: 0
+    ItemLevelBonus: 0
+  - Id: horde
+    Name: Bloodthirsty Horde
+    MonsterLife: 0
+    MonsterDamage: 25
+    MonsterSpeed: 0
+    MonsterCount: 25
+    Experience: 20
+    ItemRarity: 15
+    ItemLevelBonus: 0
+  - Id: ancient
+    Name: Ancient Ground
+    MonsterLife: 30
+    MonsterDamage: 20
+    MonsterSpeed: 0
+    MonsterCount: 0
+    Experience: 0
+    ItemRarity: 10
+    ItemLevelBonus: 3
+  - Id: relentless
+    Name: Relentless
+    MonsterLife: 25
+    MonsterDamage: 0
+    MonsterSpeed: 20
+    MonsterCount: 0
+    Experience: 15
+    ItemRarity: 0
+    ItemLevelBonus: 2
+  - Id: cursed_grove
+    Name: Cursed Grove
+    MonsterLife: 0
+    MonsterDamage: 60
+    MonsterSpeed: 0
+    MonsterCount: 0
+    Experience: 0
+    ItemRarity: 30
+    ItemLevelBonus: 0
