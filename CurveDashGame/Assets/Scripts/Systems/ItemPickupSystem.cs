@@ -14,6 +14,7 @@ namespace STG.CurveDash
         private readonly CurrencyWallet wallet;
         private readonly LootOfferService loot;
         private readonly SkillLoadoutService skills;
+        private readonly GemOfferService gemOffers;
         private readonly EcsFilter hitItemFilter;
         private readonly EcsPool<ItemPickupComponent> itemPickupPool;
         private readonly EcsPool<ViewLinkComponent> viewLinkPool;
@@ -22,8 +23,9 @@ namespace STG.CurveDash
 
         public ItemPickupSystem(EcsWorld world, ObjectSpawner spawner, GameAssetCatalog assetCatalog, PlayerInventoryService inventory,
             [InjectOptional] CurrencyWallet wallet = null, [InjectOptional] LootOfferService loot = null,
-            [InjectOptional] SkillLoadoutService skills = null)
+            [InjectOptional] SkillLoadoutService skills = null, [InjectOptional] GemOfferService gemOffers = null)
         {
+            this.gemOffers = gemOffers;
             this.skills = skills;
             this.wallet = wallet;
             this.loot = loot;
@@ -57,10 +59,11 @@ namespace STG.CurveDash
                                 wallet.Add(CurrencyWallet.FromLegacy(currency.CurrencyType));
                                 continue;
                             }
-                            // Gems are learned, not carried (PoE 2 style skill slots).
+                            // Gems are learned, not carried (PoE 2 style skill slots): a gem drop offers three gems.
                             if (itemView.ItemToGive is GemItemData gem && skills != null)
                             {
-                                skills.Learn(gem);
+                                if (gemOffers != null) gemOffers.OfferFor(gem);
+                                else skills.Learn(gem);
                                 continue;
                             }
                                 var item = ItemBaseRegistry.CreateItem(itemView.ItemToGive);

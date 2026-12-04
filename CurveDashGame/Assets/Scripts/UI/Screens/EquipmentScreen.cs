@@ -21,16 +21,16 @@ namespace STG.CurveDash
             (EquipmentSlot.MainHand, new Vector2(-300f, 120f), new Vector2(1.3f, 2.6f)),
             (EquipmentSlot.OffHand, new Vector2(300f, 120f), new Vector2(1.3f, 2.6f)),
             (EquipmentSlot.Head, new Vector2(0f, 330f), new Vector2(1f, 1f)),
-            (EquipmentSlot.Amulet, new Vector2(140f, 250f), new Vector2(0.65f, 0.65f)),
+            (EquipmentSlot.Amulet, new Vector2(150f, 250f), new Vector2(0.7f, 0.7f)),
             (EquipmentSlot.Body, new Vector2(0f, 110f), new Vector2(1.3f, 1.8f)),
-            (EquipmentSlot.Ring1, new Vector2(-150f, 110f), new Vector2(0.65f, 0.65f)),
-            (EquipmentSlot.Ring2, new Vector2(150f, 110f), new Vector2(0.65f, 0.65f)),
+            (EquipmentSlot.Ring1, new Vector2(-165f, 110f), new Vector2(0.7f, 0.7f)),
+            (EquipmentSlot.Ring2, new Vector2(165f, 110f), new Vector2(0.7f, 0.7f)),
             (EquipmentSlot.Belt, new Vector2(0f, -110f), new Vector2(1.3f, 0.6f)),
             (EquipmentSlot.Hands, new Vector2(-300f, -150f), new Vector2(1f, 1f)),
             (EquipmentSlot.Feet, new Vector2(300f, -150f), new Vector2(1f, 1f)),
-            (EquipmentSlot.Flask1, new Vector2(-120f, -300f), new Vector2(0.65f, 0.9f)),
-            (EquipmentSlot.Flask2, new Vector2(0f, -300f), new Vector2(0.65f, 0.9f)),
-            (EquipmentSlot.Flask3, new Vector2(120f, -300f), new Vector2(0.65f, 0.9f)),
+            (EquipmentSlot.Flask1, new Vector2(-125f, -300f), new Vector2(0.72f, 0.9f)),
+            (EquipmentSlot.Flask2, new Vector2(0f, -300f), new Vector2(0.72f, 0.9f)),
+            (EquipmentSlot.Flask3, new Vector2(125f, -300f), new Vector2(0.72f, 0.9f)),
         };
 
         static EquipmentScreen _instance;
@@ -71,26 +71,33 @@ namespace STG.CurveDash
             if (_inventory == null) return;
 
             // Landscape: paper doll on the left, the selected item on the right, the wallet underneath.
-            var row = UIKit.Rect(Body, "Row", typeof(HorizontalLayoutGroup));
-            var hl = UIKit.Horizontal(row, 20f);
-            hl.childForceExpandHeight = true;
+            // Portrait: the doll on top at full width, the selected item below it.
+            RectTransform row;
+            if (Portrait)
+            {
+                row = UIKit.Rect(Body, "Column", typeof(VerticalLayoutGroup));
+                UIKit.Vertical(row, 14f);
+            }
+            else
+            {
+                row = UIKit.Rect(Body, "Row", typeof(HorizontalLayoutGroup));
+                UIKit.Horizontal(row, 20f, null, false).childForceExpandHeight = true; // the details panel takes the spare width
+            }
             UIKit.Size(row, flexibleHeight: 1f);
 
             var dollArea = UIKit.Rect(row, "DollArea");
-            UIKit.Size(dollArea, DollWidth * DollScale, flexibleHeight: 1f);
+            if (Portrait) UIKit.Size(dollArea, minHeight: DollHeight, flexibleWidth: 1f);
+            else UIKit.Size(dollArea, DollWidth * DollScale, flexibleWidth: 0f, flexibleHeight: 1f);
             var doll = UIKit.Rect(dollArea, "Doll");
             doll.anchorMin = doll.anchorMax = doll.pivot = new Vector2(0.5f, 0.5f);
             doll.sizeDelta = new Vector2(DollWidth, DollHeight);
-            doll.localScale = Vector3.one * DollScale;
+            doll.localScale = Vector3.one * (Portrait ? 1f : DollScale); // portrait: the doll gets the full width
             foreach (var (slot, pos, size) in Layout) SlotCell(doll, slot, pos, size * Cell);
 
-            var side = UIKit.Rect(row, "Side", typeof(VerticalLayoutGroup));
-            UIKit.Vertical(side, 14f);
-            UIKit.Size(side, flexibleWidth: 1f, flexibleHeight: 1f);
-
-            var details = UIKit.Panel(side, "Details", 0.85f);
-            UIKit.Vertical(details.rectTransform, 10f, new RectOffset(22, 22, 16, 16));
-            UIKit.Size(details, flexibleHeight: 1f);
+            var details = UIKit.Panel(row, "Details", 0.85f);
+            UIKit.Vertical(details.rectTransform, 10f, new RectOffset(32, 32, 24, 24)); // clear of the frame art
+            var dle = UIKit.Size(details, flexibleWidth: 1f, flexibleHeight: 1f);
+            dle.minWidth = dle.preferredWidth = 0f;
             FillDetails(details.rectTransform);
 
             CurrencyBar(Body, _wallet); // full width under both columns
@@ -111,9 +118,10 @@ namespace STG.CurveDash
             var s = slot;
             button.onClick.AddListener(() => { _selected = s; _message = null; Refresh(); });
 
-            if (item?.Data?.Icon != null)
+            var sprite = item != null ? ItemTooltipText.IconOf(item.Data) : null;
+            if (sprite != null)
             {
-                var icon = UIKit.Icon(rt, item.Data.Icon, Mathf.Min(size.x, size.y) * 0.8f);
+                var icon = UIKit.Icon(rt, sprite, Mathf.Min(size.x, size.y) * 0.8f);
                 icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 icon.rectTransform.sizeDelta = size * 0.82f;
             }
@@ -149,8 +157,9 @@ namespace STG.CurveDash
 
             UIKit.Size(UIKit.Text(parent, ItemTooltipText.Title(item), 32, TextAnchor.MiddleCenter), minHeight: 44f);
             UIKit.Text(parent, $"<color=#8a93a3>{item.EffectiveRarity} {ItemTooltipText.TypeLabel(item.Data)}  ·  iLvl {item.EffectiveItemLevel}</color>", 22, TextAnchor.MiddleCenter);
-            var mods = UIKit.Text(parent, ModText(item), 24, TextAnchor.UpperCenter);
-            UIKit.Size(mods, flexibleHeight: 1f);
+            var modList = UIKit.Scroll(parent, "Mods", 0f); // long mod lists scroll above the craft row
+            UIKit.Size(modList.parent.parent, flexibleHeight: 1f).minHeight = 80f;
+            UIKit.Text(modList, ModText(item), 24, TextAnchor.UpperCenter);
 
             if (!string.IsNullOrEmpty(_message)) UIKit.Text(parent, $"<color=#e07070>{_message}</color>", 22, TextAnchor.MiddleCenter);
 

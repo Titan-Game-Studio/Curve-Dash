@@ -36,11 +36,74 @@ namespace STG.CurveDash.EditorTools
             // Gold frames of the ARPGBar02 skill bar, so panels match the HUD.
             theme.Frame = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box15.png");
             theme.Slot = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + "FantasyWarrior/SPR_FantasyWarrior_Frame_Box18_Variant02.png");
+            var icons = new System.Collections.Generic.List<UIThemeData.NamedSprite>();
+            foreach (var (key, path) in IconPaths)
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SyntySprites + path + "_Clean.png");
+                if (sprite == null) { Debug.LogWarning($"[GameHudBuilder] Missing icon {path}"); continue; }
+                icons.Add(new UIThemeData.NamedSprite { Key = key, Sprite = sprite });
+            }
+            theme.Icons = icons.ToArray();
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[GameHudBuilder] UI theme saved: fonts {theme.BodyFont != null}/{theme.HeaderFont != null}, " +
+            Debug.Log($"[GameHudBuilder] UI theme saved ({theme.Icons.Length} icons): fonts {theme.BodyFont != null}/{theme.HeaderFont != null}, " +
                       $"sprites {theme.Panel != null}/{theme.Frame != null}/{theme.Slot != null}");
         }
+
+        /// <summary>Icon keys for <see cref="UITheme.Icon"/> → Synty sprite (without "_Clean.png"). UI_GUIDE §6b.</summary>
+        static readonly (string key, string path)[] IconPaths =
+        {
+            // Attributes and pools
+            ("strength", "Icons_Stats/ICON_FantasyWarrior_Stat_Strength01"),
+            ("dexterity", "Icons_Stats/ICON_FantasyWarrior_Stat_Speed01"),
+            ("intelligence", "Icons_Stats/ICON_FantasyWarrior_Stat_Mind01"),
+            ("life", "Icons_Stats/ICON_FantasyWarrior_Stat_Health01"),
+            ("mana", "Icons_Stats/ICON_FantasyWarrior_Stat_Magic01"),
+            ("energyshield", "Icons_Status/ICON_FantasyWarrior_Status_FortifiedHealth01"),
+            // Damage types
+            ("fire", "Icons_Elements/ICON_FantasyWarrior_Element_Fire01"),
+            ("cold", "Icons_Elements/ICON_FantasyWarrior_Element_Ice01"),
+            ("lightning", "Icons_Map/ICON_FantasyWarrior_Map_Lightning01"),
+            ("chaos", "Icons_Status/ICON_FantasyWarrior_Status_Poisoned01"),
+            ("physical", "Icons_Status/ICON_FantasyWarrior_Status_Attack01"),
+            // Offence / defence rows
+            ("damage", "Icons_Status/ICON_FantasyWarrior_Status_Attack01"),
+            ("critical", "Icons_Status/ICON_FantasyWarrior_Status_Critical01"),
+            ("speed", "Icons_Status/ICON_FantasyWarrior_Status_SpeedUp01"),
+            ("accuracy", "Icons_Stats/ICON_FantasyWarrior_Stat_Accuracy01"),
+            ("armour", "Icons_Status/ICON_FantasyWarrior_Status_Armour01"),
+            ("evasion", "Icons_Stats/ICON_FantasyWarrior_Stat_Speed02"),
+            ("block", "Icons_Status/ICON_FantasyWarrior_Status_Defense01"),
+            ("defence", "Icons_Status/ICON_FantasyWarrior_Status_FortifiedDefense01"),
+            ("time", "Icons_Status/ICON_FantasyWarrior_Status_Time01"),
+            ("xp", "Icons_Status/ICON_FantasyWarrior_Status_XP01"),
+            // Map, menus, states
+            ("monster", "Icons_Map/ICON_FantasyWarrior_Map_Skull01"),
+            ("reward", "Icons_Map/ICON_FantasyWarrior_Map_Treasure01"),
+            ("chosen", "Icons_Map/ICON_FantasyWarrior_Map_Star01"),
+            ("lock", "Icons_Map/ICON_FantasyWarrior_Map_Lock01"),
+            ("map", "Icons_Map/ICON_FantasyWarrior_Map_Flag01"),
+            ("stats", "Icons_Stats/ICON_FantasyWarrior_Stat_Strength02"),
+            ("gear", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Armor01"),
+            ("skills", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Spellbooks01"),
+            ("tree", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Plants01"),
+            // Item types (fallback when an item has no icon of its own)
+            ("item", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Items01"),
+            ("sword", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Swords01"),
+            ("axe", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Axes01"),
+            ("mace", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Maces01"),
+            ("dagger", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Daggers01"),
+            ("staff", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Staves01"),
+            ("bow", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Bows01"),
+            ("quiver", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Arrows01"),
+            ("shield", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Shields01"),
+            ("helmet", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Helmets01"),
+            ("armor", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Armor01"),
+            ("ring", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Rings01"),
+            ("amulet", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Necklaces01"),
+            ("flask", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Potions01"),
+            ("gem", "Icons_Inventory/ICON_FantasyWarrior_Inventory_Magic01"),
+        };
 
         [MenuItem("Curve-Dash/UI/Build Game HUD")]
         public static void Build()
@@ -68,7 +131,7 @@ namespace STG.CurveDash.EditorTools
                 // Bottom: life / mana vials, XP bar, skill bar.
                 // ARPGBar02: life / mana globes, two stone dwarves, six skill slots under the XP bar.
                 var bar = Place("ActionBar/HUD_FantasyWarrior_ARPGBar02", "ARPGBar", crt,
-                    new Vector2(0.5f, 0f), new Vector2(0f, 20f), BarScale); // ~800 wide with the globes
+                    new Vector2(0.5f, 0f), new Vector2(0f, 48f), BarScale); // ~800 wide; raised so the ATK / AUTO tags clear the edge
                 var xpLabel = bar.transform.Find("XPBar/Label_XP")?.GetComponent<TMP_Text>();
                 AddVialLabel(bar.transform, "Container_Left/HUD_Container", xpLabel);
                 AddVialLabel(bar.transform, "Container_Right/HUD_Container", xpLabel);
@@ -112,41 +175,37 @@ namespace STG.CurveDash.EditorTools
 
         const float BarScale = 0.46f;
         const int FlaskSlots = 3;
-        const float FlaskBarScale = 0.42f;
+        const float FlaskBarScale = 0.4f;
 
         /// <summary>
-        /// Flask bar at the bottom left, beside the skill bar: Synty Hotbar03 (level badge + diamond slots) cut down
-        /// to three slots. The badge shows the character level; each slot gets a dark radial overlay for missing charges.
+        /// Flask bar centred just above the skill bar (fits portrait phones too): Synty HotBar01 (square slots with the hotkey number
+        /// under each) cut down to three slots. Each slot gets a dark radial overlay over its icon for missing charges.
         /// </summary>
         static void BuildFlaskBar(RectTransform parent, Transform bar)
         {
-            var go = Place("ActionBar/HUD_FantasyWarrior_Hotbar03", "FlaskBar", parent,
-                new Vector2(0f, 0f), new Vector2(96f, 40f), FlaskBarScale); // bottom left; the left scrollwork overhangs ~70px
+            var go = Place("ActionBar/HUD_FantasyWarrior_HotBar01", "FlaskBar", parent,
+                new Vector2(0.5f, 0f), new Vector2(0f, 206f), FlaskBarScale); // centred just above the skill bar
             var slots = go.transform.Find("ActionBar");
-            for (int i = slots.childCount - 1; i >= 0; i--)
+            int kept = 0;
+            for (int i = 0; i < slots.childCount; i++)
             {
                 var c = slots.GetChild(i);
-                if (!c.name.StartsWith("Item_")) continue;
-                int index = int.Parse(c.name.Substring(5));
-                if (index >= FlaskSlots) { Object.DestroyImmediate(c.gameObject); continue; }
-                c.name = "Flask_0" + index;
-                // Charge overlay: the slot's diamond background, darkened and filled radially.
-                var bg = c.Find("Item/Background/Normal/SPR_Background") as RectTransform;
-                if (bg == null) continue;
-                // Over the icon, under the hotkey.
-                var charge = Object.Instantiate(bg.gameObject, c.Find("Item"), false);
-                charge.name = "Charge";
-                charge.transform.SetAsLastSibling();
-                // Match the background's world placement: the diamond comes from rotated / scaled parents.
+                if (kept >= FlaskSlots) { c.gameObject.SetActive(false); continue; }
+                c.name = "Flask_0" + kept;
+                kept++;
+                var icon = FindDeep(c, "ICON") as RectTransform;
+                if (icon == null) continue;
+                // Over the icon (same rect), under the hotkey.
+                var charge = new GameObject("Charge", typeof(RectTransform), typeof(Image));
                 var crt = (RectTransform)charge.transform;
-                crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
-                crt.sizeDelta = bg.rect.size;
-                crt.position = bg.TransformPoint(bg.rect.center);
-                crt.rotation = bg.rotation;
-                var ps = crt.parent.lossyScale;
-                var bs = bg.lossyScale;
-                crt.localScale = new Vector3(bs.x / ps.x, bs.y / ps.y, 1f);
-                c.Find("Item/Input_Hotkey")?.SetAsLastSibling();
+                crt.SetParent(icon.parent, false);
+                crt.SetSiblingIndex(icon.GetSiblingIndex() + 1);
+                crt.anchorMin = icon.anchorMin;
+                crt.anchorMax = icon.anchorMax;
+                crt.pivot = icon.pivot;
+                crt.anchoredPosition = icon.anchoredPosition;
+                crt.sizeDelta = icon.sizeDelta;
+                crt.localScale = icon.localScale;
                 var img = charge.GetComponent<Image>();
                 img.color = new Color(0f, 0f, 0f, 0.62f);
                 img.type = Image.Type.Filled;
@@ -155,13 +214,18 @@ namespace STG.CurveDash.EditorTools
                 img.fillClockwise = false;
                 img.fillAmount = 0f;
             }
-            // Its drop shadow is sized for four slots. The slots stay centred in the root: shift so they sit flush left.
+            // Destroy the spare slots after the loop (destroying while iterating skips children).
+            for (int i = slots.childCount - 1; i >= 0; i--)
+                if (!slots.GetChild(i).gameObject.activeSelf) Object.DestroyImmediate(slots.GetChild(i).gameObject);
             var shadow = go.transform.Find("SPR_Shadow");
             if (shadow != null) shadow.gameObject.SetActive(false);
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)slots);
-            var root = (RectTransform)go.transform;
-            float spare = root.rect.width - ((RectTransform)slots).rect.width; // slots stay centred in the root
-            root.anchoredPosition -= new Vector2(spare * 0.5f * FlaskBarScale, 0f);
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
         }
 
         static GameObject Place(string prefab, string name, RectTransform parent, Vector2 anchor, Vector2 pos, float scale)

@@ -38,8 +38,8 @@ namespace STG.CurveDash
             var prt = panel.rectTransform;
             prt.anchorMin = new Vector2(0f, 0f);
             prt.anchorMax = new Vector2(1f, 1f);
-            prt.offsetMin = new Vector2(40f, 30f);
-            prt.offsetMax = new Vector2(-40f, -30f);
+            prt.offsetMin = new Vector2(20f, 20f);
+            prt.offsetMax = new Vector2(-20f, -20f);
             UIKit.Vertical(prt, 14f, new RectOffset(28, 28, 22, 26));
 
             var header = UIKit.Rect(prt, "Header", typeof(HorizontalLayoutGroup));
@@ -57,9 +57,19 @@ namespace STG.CurveDash
             Root.gameObject.SetActive(false);
         }
 
+        /// <summary>True while built for a portrait screen: stack columns top to bottom (UI_GUIDE §7).</summary>
+        protected bool Portrait { get; private set; }
+
+        protected virtual void Update()
+        {
+            // Rotating the phone while a screen is open rebuilds it for the new orientation.
+            if (IsOpen && Portrait != UIKit.Portrait) { Portrait = UIKit.Portrait; Refresh(); }
+        }
+
         public void Open()
         {
             if (IsOpen) return;
+            Portrait = UIKit.Portrait;
             Root.gameObject.SetActive(true);
             GamePause.Request(this);
             OnOpened();

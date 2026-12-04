@@ -18,6 +18,36 @@ namespace STG.CurveDash
             }
         }
 
+        /// <summary>The item's own icon, or a Synty item-type icon when it has none (UI_GUIDE §6b).</summary>
+        public static Sprite IconOf(ItemData d)
+        {
+            if (d == null) return null;
+            if (d.Icon != null) return d.Icon;
+            return UITheme.Icon(TypeIconKey(d)) ?? UITheme.Icon("item");
+        }
+
+        static string TypeIconKey(ItemData d)
+        {
+            string n = (d.name ?? "").ToLowerInvariant();
+            switch (d)
+            {
+                case BowData _: return "bow";
+                case OffHandData _: return n.Contains("arrow") || n.Contains("quiver") ? "quiver" : "shield";
+                case WeaponData _:
+                    if (n.Contains("club") || n.Contains("mace") || n.Contains("hammer") || n.Contains("maul")) return "mace";
+                    if (n.Contains("axe")) return "axe";
+                    if (n.Contains("dagger") || n.Contains("knife")) return "dagger";
+                    if (n.Contains("staff") || n.Contains("wand") || n.Contains("sceptre")) return "staff";
+                    return "sword";
+                case ArmorItemData a: return a.Slot == EquipmentSlot.Head ? "helmet" : "armor";
+                case AmuletItemData _: return "amulet";
+                case RingItemData _: return "ring";
+                case FlaskItemData _: return "flask";
+                case GemItemData _: return "gem";
+                default: return "item";
+            }
+        }
+
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
         public static string Escape(string s) => string.IsNullOrEmpty(s) ? "" : s.Replace("<", "&lt;").Replace(">", "&gt;");

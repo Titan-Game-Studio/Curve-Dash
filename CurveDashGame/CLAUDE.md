@@ -43,7 +43,9 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 
 ### Skills (PoE 2 style)
 - Gems are not socketed in gear. `SkillLoadoutService` (Zenject singleton) owns the known gems and 6 skill slots: an active gem plus up to 3 linked supports each. Slot 1 is the main attack (`CombatSystem`), the others auto-cast (`AutoCastSystem`) or, for auras, stay up (`AuraSystem`). A run opens 3 slots and one more per act cleared.
-- Picking up a gem learns it (`ItemPickupSystem` → `Learn`). `PlayerView.GetMainSkillLinks` / `GetLinksFor` / `GetAllSkillAbilities` expose the slots to combat. `SkillsScreen` edits them.
+- Picking up a gem drop opens a pick-1-of-3 gem offer (`ItemPickupSystem` → `GemOfferService` → `GemPickUI`); the chosen gem is learned and auto-socketed by `SkillLoadoutService.Learn` (actives: first empty slot; supports: first slot whose skill they support, in slot order). Supports are only offered, and only fit, next to a slotted active skill: a slot never holds supports alone (clearing or moving an active drops its supports).
+- `PlayerView.GetMainSkillLinks` / `GetLinksFor` / `GetAllSkillAbilities` expose the slots to combat. `SkillsScreen` edits them: PoE style rows of diamond sockets from `GemSlotWidget` (`Resources/UI/GemSlot.prefab`, built by Curve-Dash/UI/Build Gem Slot from the Synty Hotbar03 slot).
+- HUD flask bar: Synty HotBar01 cut to 3 slots (`GameHudBuilder.BuildFlaskBar`; rebuild with Curve-Dash/UI/Build Game HUD).
 
 ### Passive tree
 - Data: `Resources/PassiveTree.asset` (`PassiveTreeData`), built by menu Curve-Dash/Passive Tree/Build Starter Tree (`Editor/PassiveTreeBuilder.cs`, 58 nodes, Warrior/Ranger/Mage starts) and fine-tuned in Curve-Dash/Passive Tree Editor. Node ids are save keys: keep the builder's order stable.
@@ -66,6 +68,10 @@ Inventory runs on **GDS Inventory Framework PRO** (`Assets/GDS/`) with game logi
 ### Item hierarchy
 `ItemData` → `WeaponData` → `BowData` | `OneHandedWeaponData` | `TwoHandedWeaponData` | `OffHandData`
 Also: `ArmorItemData`, `GemItemData`, `CurrencyItemData`, `FlaskItemData`, `BeltItemData`.
+
+## UI rules
+
+Read **`../Docs/UI_GUIDE.md`** before building or changing any player-facing UI: type scale, spacing, colour and rarity sources, 88-unit touch targets, which Synty sprites to use, and portrait/landscape layout. Check changes with Curve-Dash/UI/Capture All Screens (both orientations); open problems are tracked in `../Docs/UI_Issues.md`.
 
 ## World Art (KUBIKOS)
 

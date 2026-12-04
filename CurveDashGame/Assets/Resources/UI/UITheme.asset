@@ -18,3 +18,94 @@ MonoBehaviour:
   Panel: {fileID: 21300000, guid: aac3208d3a285dd4a98074aa58eaef11, type: 3}
   Frame: {fileID: 21300000, guid: 44e173f0d510e2548ad6e7c1c9bd95ec, type: 3}
   Slot: {fileID: 21300000, guid: ffa2df7af81a4604ca8cd2b8e5249fb2, type: 3}
+  Icons:
+  - Key: strength
+    Sprite: {fileID: 21300000, guid: 646712088a35c7340bffc1f51be27e98, type: 3}
+  - Key: dexterity
+    Sprite: {fileID: 21300000, guid: edeb3b01fa4dca646b25f956c1a045f4, type: 3}
+  - Key: intelligence
+    Sprite: {fileID: 21300000, guid: 1614684cabfd3bc49863c68a00a035b5, type: 3}
+  - Key: life
+    Sprite: {fileID: 21300000, guid: 0d51f29393d5a5b46a7b98a833dda962, type: 3}
+  - Key: mana
+    Sprite: {fileID: 21300000, guid: ba59490740eb51d41b9c3363c49ef4d9, type: 3}
+  - Key: energyshield
+    Sprite: {fileID: 21300000, guid: b3e25ab96c7cd1c4184457738789d002, type: 3}
+  - Key: fire
+    Sprite: {fileID: 21300000, guid: e9d9f46f0cf03be4782ad85a3f8a2be6, type: 3}
+  - Key: cold
+    Sprite: {fileID: 21300000, guid: 6080d2b1b6bd55a43ade5e9bb1e82e64, type: 3}
+  - Key: lightning
+    Sprite: {fileID: 21300000, guid: 934d38aab084c3641984690f4ed597c8, type: 3}
+  - Key: chaos
+    Sprite: {fileID: 21300000, guid: 76cd48fc9228b4d4294e0059fd3546cc, type: 3}
+  - Key: physical
+    Sprite: {fileID: 21300000, guid: e15984e5de343944092ab5c2fa78fdf6, type: 3}
+  - Key: damage
+    Sprite: {fileID: 21300000, guid: e15984e5de343944092ab5c2fa78fdf6, type: 3}
+  - Key: critical
+    Sprite: {fileID: 21300000, guid: 3be1134ae92c1bc4f990ce23929e77f4, type: 3}
+  - Key: speed
+    Sprite: {fileID: 21300000, guid: d4863f6771b41e24d9a1cefacfae8dad, type: 3}
+  - Key: accuracy
+    Sprite: {fileID: 21300000, guid: 7f95c0638f09ed64d83be3ed0479dc6d, type: 3}
+  - Key: armour
+    Sprite: {fileID: 21300000, guid: da1904e2110f22243bb5f0f82a469de7, type: 3}
+  - Key: evasion
+    Sprite: {fileID: 21300000, guid: d16aa192bb11e02499401fb42d1cba68, type: 3}
+  - Key: block
+    Sprite: {fileID: 21300000, guid: a93a8779f0fe7194d9fea4d819c95528, type: 3}
+  - Key: defence
+    Sprite: {fileID: 21300000, guid: 6039094d2a5a15e4a9ef62d9a4a0c1e4, type: 3}
+  - Key: time
+    Sprite: {fileID: 21300000, guid: bea808b1e3855094da1d27ec72cb18ab, type: 3}
+  - Key: xp
+    Sprite: {fileID: 21300000, guid: a2ee799fd9052a44f92d92cd0c298f0f, type: 3}
+  - Key: monster
+    Sprite: {fileID: 21300000, guid: 6b9d8482dcc5af3429992cd4e692e675, type: 3}
+  - Key: reward
+    Sprite: {fileID: 21300000, guid: c0031481d3f0509498dadc036ff9b392, type: 3}
+  - Key: chosen
+    Sprite: {fileID: 21300000, guid: 5b8762bb487653b4480d0f6932a59b4e, type: 3}
+  - Key: lock
+    Sprite: {fileID: 21300000, guid: 02c6e3d0b28e80440855b2e6fa36f696, type: 3}
+  - Key: map
+    Sprite: {fileID: 21300000, guid: bf99f27e83c88bb45b08fc4daf9bda6e, type: 3}
+  - Key: stats
+    Sprite: {fileID: 21300000, guid: 31419249372bb804a943f0a81c942779, type: 3}
+  - Key: gear
+    Sprite: {fileID: 21300000, guid: 9714e3567cdcc2e40b2f41f4637748ad, type: 3}
+  - Key: skills
+    Sprite: {fileID: 21300000, guid: 017cff0c99e8ac74bb9f7bf6779028c4, type: 3}
+  - Key: tree
+    Sprite: {fileID: 21300000, guid: c5ccea9ca3e31964b98745c4d368d477, type: 3}
+  - Key: item
+    Sprite: {fileID: 21300000, guid: 26a341b3c08b6d14b89d6e536780d8c2, type: 3}
+  - Key: sword
+    Sprite: {fileID: 21300000, guid: 970286c87a203f44b907114ac87aecb6, type: 3}
+  - Key: axe
+    Sprite: {fileID: 21300000, guid: 3960861a25a518c4d9e33e35dd1beccc, type: 3}
+  - Key: mace
+    Sprite: {fileID: 21300000, guid: f021d2f5d0696d442bf2e680cf989b7a, type: 3}
+  - Key: dagger
+    Sprite: {fileID: 21300000, guid: 10320c6f1b223fb4d94617c9b7848baf, type: 3}
+  - Key: staff
+    Sprite: {fileID: 21300000, guid: f7d907a51b612df43824d8146bf6a4b8, type: 3}
+  - Key: bow
+    Sprite: {fileID: 21300000, guid: ae2a881ff27d7c443acbbc4692748aad, type: 3}
+  - Key: quiver
+    Sprite: {fileID: 21300000, guid: 1f11aa61a2425074b8368fc5ed575d70, type: 3}
+  - Key: shield
+    Sprite: {fileID: 21300000, guid: 981b04d1c63d48f4095e7c354aa08727, type: 3}
+  - Key: helmet
+    Sprite: {fileID: 21300000, guid: 452012ebe6d33bc4bbb53a355f77ce63, type: 3}
+  - Key: armor
+    Sprite: {fileID: 21300000, guid: 9714e3567cdcc2e40b2f41f4637748ad, type: 3}
+  - Key: ring
+    Sprite: {fileID: 21300000, guid: 45b1e1f91cf6c444298a2327bc1e7448, type: 3}
+  - Key: amulet
+    Sprite: {fileID: 21300000, guid: 62b53687ee21b3b499d8c9dfbf5871fe, type: 3}
+  - Key: flask
+    Sprite: {fileID: 21300000, guid: 71597b0e2385e5c4097f3b21fd250cbb, type: 3}
+  - Key: gem
+    Sprite: {fileID: 21300000, guid: 16e7abc26c70a004e8883975eab25ba5, type: 3}

@@ -118,8 +118,8 @@ namespace STG.CurveDash
 
             var panel = UIKit.Panel(SafeArea.Create(_root), "Panel");
             var prt = panel.rectTransform;
-            prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(1640f, 1030f); // landscape: three wide cards side by side
+            // Landscape: three wide cards side by side. Portrait (1080 wide): narrower and taller cards.
+            UIKit.Fit(prt, 1640f, 1400f);
             UIKit.Vertical(prt, 18f, new RectOffset(26, 26, 26, 26));
 
             UIKit.Size(UIKit.Header(prt, "Choose Your Loot", 46), minHeight: 64f);
@@ -168,7 +168,9 @@ namespace STG.CurveDash
                 var cell = UIKit.Rect(_currencyBar, c.ToString(), typeof(HorizontalLayoutGroup));
                 UIKit.Horizontal(cell, 6f, null, false);
                 UIKit.Icon(cell, _wallet?.Icon(c), 44f);
-                var t = UIKit.Text(cell, $"{_wallet?.Get(c) ?? 0}  <size=18>{CurrencyWallet.DisplayName(c)}</size>", 24);
+                // Portrait has no room for the names: the icons say which currency it is.
+                string name = UIKit.Portrait ? "" : $"  <size=20>{CurrencyWallet.DisplayName(c)}</size>";
+                var t = UIKit.Text(cell, $"{_wallet?.Get(c) ?? 0}{name}", 24);
                 t.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
 
@@ -181,19 +183,20 @@ namespace STG.CurveDash
         {
             var card = UIKit.Panel(_cards, "Card" + index, 0.9f);
             var crt = card.rectTransform;
-            UIKit.Vertical(crt, 10f, new RectOffset(16, 16, 18, 16));
-            UIKit.Size(card, minWidth: 300f, flexibleWidth: 1f); // same preferred width: cards share the row equally
+            UIKit.Vertical(crt, 10f, new RectOffset(26, 26, 18, 16)); // text clear of the frame art
+            var cle = UIKit.Size(card, flexibleWidth: 1f);
+            cle.minWidth = cle.preferredWidth = 0f; // equal thirds whatever the text length (UI_GUIDE §7)
 
             // Icon on a slot frame, tinted border by rarity.
             var iconRow = UIKit.Rect(crt, "IconRow", typeof(HorizontalLayoutGroup));
             UIKit.Horizontal(iconRow, 0f, null, false);
             var frame = UIKit.Slot(iconRow, "Frame");
             UIKit.Size(frame, 150f, 150f);
-            var icon = UIKit.Icon(frame.transform, item.Data.Icon, 128f);
+            var icon = UIKit.Icon(frame.transform, ItemTooltipText.IconOf(item.Data), 128f);
             icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
 
             var title = UIKit.Text(crt, ItemTooltipText.Title(item), 26, TextAnchor.MiddleCenter);
-            UIKit.Size(title, minHeight: 64f);
+            UIKit.Size(title, minHeight: 40f).preferredHeight = -1f; // long names wrap
             UIKit.Text(crt, $"<color=#9a958a>{item.EffectiveRarity} {ItemTooltipText.TypeLabel(item.Data)}</color>", 20, TextAnchor.MiddleCenter);
 
             // What it replaces and what it does to the build.
@@ -203,8 +206,10 @@ namespace STG.CurveDash
             UIKit.Text(crt, $"<size=20>{replaceLine}</size>", 20, TextAnchor.MiddleCenter);
             UIKit.Text(crt, CompareLines(item, slot), 22, TextAnchor.MiddleCenter);
 
-            var mods = UIKit.Text(crt, ModLines(item), 20, TextAnchor.UpperCenter);
-            UIKit.Size(mods, flexibleHeight: 1f);
+            // Mods scroll in the space left over, so the craft row and Pick never cover them.
+            var modList = UIKit.Scroll(crt, "Mods", 0f);
+            UIKit.Size(modList.parent.parent, flexibleHeight: 1f).minHeight = 60f;
+            UIKit.Text(modList, ModLines(item), 20, TextAnchor.UpperCenter);
 
             if (_messageCard == index && !string.IsNullOrEmpty(_cardMessage))
                 UIKit.Text(crt, $"<color=#e07070>{_cardMessage}</color>", 20, TextAnchor.MiddleCenter);
@@ -223,13 +228,12 @@ namespace STG.CurveDash
         void CraftButton(Transform parent, CurveDashItem item, int index, CraftCurrency currency)
         {
             bool ok = _craft != null && _craft.IsEligible(item, currency, out _);
+            // Icon only: the counts are in the currency bar under the cards (no need to repeat them per card).
             var b = UIKit.Button(parent, "", CraftColor, () => OnCraft(index, currency), 22, 76f);
             b.interactable = ok;
-            var label = b.GetComponentInChildren<Text>();
-            label.alignment = TextAnchor.LowerRight;
-            label.text = (_wallet?.Get(currency) ?? 0).ToString();
-            var icon = UIKit.Icon(b.transform, _wallet?.Icon(currency), 46f);
-            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.56f);
+            b.GetComponentInChildren<Text>().text = "";
+            var icon = UIKit.Icon(b.transform, _wallet?.Icon(currency), 50f);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             icon.color = ok ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             icon.GetComponent<LayoutElement>().ignoreLayout = true;
         }

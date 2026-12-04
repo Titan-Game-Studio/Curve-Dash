@@ -40,6 +40,23 @@ namespace STG.CurveDash
             }
         }
 
+        static System.Collections.Generic.Dictionary<string, Sprite> _icons;
+
+        /// <summary>
+        /// A Synty icon by key (UI_GUIDE §6b), e.g. "life", "fire", "lock", "sword". Null when the key is unknown or
+        /// the theme has not been rebuilt (Curve-Dash/UI/Build UI Theme); callers hide the icon then.
+        /// </summary>
+        public static Sprite Icon(string key)
+        {
+            if (_icons == null)
+            {
+                _icons = new System.Collections.Generic.Dictionary<string, Sprite>();
+                if (Data != null && Data.Icons != null)
+                    foreach (var i in Data.Icons) if (!string.IsNullOrEmpty(i.Key) && i.Sprite != null) _icons[i.Key] = i.Sprite;
+            }
+            return key != null && _icons.TryGetValue(key, out var s) ? s : null;
+        }
+
         public static Font Font => Data != null && Data.BodyFont != null ? Data.BodyFont : Builtin;
         public static Font HeaderFont => Data != null && Data.HeaderFont != null ? Data.HeaderFont : Font;
 

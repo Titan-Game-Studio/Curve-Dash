@@ -14,6 +14,26 @@ namespace STG.CurveDash
         public const float ReferenceWidth = 1920f;
         public const float ReferenceHeight = 1080f;
 
+        /// <summary>Phone held upright: stack columns instead of placing them side by side (UI_GUIDE §7).</summary>
+        public static bool Portrait => Screen.height > Screen.width;
+
+        /// <summary>
+        /// Centres <paramref name="rt"/> in its parent at up to <paramref name="maxWidth"/> × <paramref name="maxHeight"/>,
+        /// shrinking to keep <paramref name="margin"/> on every side (portrait phones are only ~1080 wide).
+        /// Use for modals instead of a fixed sizeDelta.
+        /// </summary>
+        public static FitBox Fit(RectTransform rt, float maxWidth, float maxHeight, float margin = 20f)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            var fit = rt.GetComponent<FitBox>() ?? rt.gameObject.AddComponent<FitBox>();
+            fit.MaxWidth = maxWidth;
+            fit.MaxHeight = maxHeight;
+            fit.Margin = margin;
+            fit.Apply();
+            return fit;
+        }
+
         public static void EnsureEventSystem()
         {
             if (Object.FindAnyObjectByType<EventSystem>() != null) return;

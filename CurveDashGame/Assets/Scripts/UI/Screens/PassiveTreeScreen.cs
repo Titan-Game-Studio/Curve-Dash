@@ -48,6 +48,7 @@ namespace STG.CurveDash
         float _zoom = -1f;
         Vector2 _pan;
         PanZoomArea _panZoom;
+        bool _viewPortrait;
         Sprite _circle;
         readonly List<int> _path = new List<int>();
         readonly List<string> _lines = new List<string>();
@@ -83,6 +84,7 @@ namespace STG.CurveDash
         protected override void Refresh()
         {
             KeepView();
+            if (_viewPortrait != Portrait) { _zoom = -1f; _viewPortrait = Portrait; } // re-fit after a rotation
             UIKit.Clear(Body);
             _panZoom = null;
             if (_tree == null || !_tree.HasTree)
@@ -96,9 +98,18 @@ namespace STG.CurveDash
                 return;
             }
 
-            var row = UIKit.Rect(Body, "Columns", typeof(HorizontalLayoutGroup));
-            var hl = UIKit.Horizontal(row, 18f, null, false);
-            hl.childForceExpandHeight = true;
+            // Landscape: tree left, info right. Portrait: tree on top, info below (1080 wide fits only one column).
+            RectTransform row;
+            if (Portrait)
+            {
+                row = UIKit.Rect(Body, "Columns", typeof(VerticalLayoutGroup));
+                UIKit.Vertical(row, 14f);
+            }
+            else
+            {
+                row = UIKit.Rect(Body, "Columns", typeof(HorizontalLayoutGroup));
+                UIKit.Horizontal(row, 18f, null, false).childForceExpandHeight = true;
+            }
             UIKit.Size(row, flexibleHeight: 1f);
 
             TreeView(row);
@@ -145,7 +156,8 @@ namespace STG.CurveDash
         {
             var viewport = UIKit.Rect(parent, "Tree", typeof(Image), typeof(RectMask2D), typeof(PanZoomArea));
             viewport.GetComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.85f);
-            UIKit.Size(viewport, flexibleWidth: 1f, flexibleHeight: 1f);
+            var vle = UIKit.Size(viewport, flexibleWidth: 1f, flexibleHeight: Portrait ? 0.72f : 1f);
+            if (Portrait) vle.preferredHeight = 0f; // height split by weight with the info panel
 
             var content = UIKit.Rect(viewport, "Content");
             content.anchorMin = content.anchorMax = content.pivot = new Vector2(0.5f, 0.5f);
@@ -172,7 +184,9 @@ namespace STG.CurveDash
 
             var nodes = UIKit.Rect(content, "Nodes");
             nodes.anchorMin = nodes.anchorMax = new Vector2(0.5f, 0.5f);
-            foreach (var n in graph.Nodes) Node(nodes, n);
+            var labels = UIKit.Rect(content, "Labels"); // drawn after every node so no node covers a name
+            labels.anchorMin = labels.anchorMax = new Vector2(0.5f, 0.5f);
+            foreach (var n in graph.Nodes) Node(nodes, labels, n);
 
             _panZoom = viewport.GetComponent<PanZoomArea>();
             _panZoom.Content = content;
@@ -231,7 +245,7 @@ namespace STG.CurveDash
             return _tree.CostTo(id) == 1 ? ReachableColor : LockedColor;
         }
 
-        void Node(RectTransform parent, PassiveNode n)
+        void Node(RectTransform parent, RectTransform labels, PassiveNode n)
         {
             float size = NodeSize(n.Type);
             int id = n.Id;
@@ -270,12 +284,14 @@ namespace STG.CurveDash
 
             if (n.Type != PassiveNodeType.Small)
             {
-                var label = UIKit.Text(parent, n.Name, n.Type == PassiveNodeType.Start ? 30 : 24, TextAnchor.UpperCenter, UITheme.TextColor);
+                // The tree is shown zoomed out (~0.45-0.6), so names are drawn large to stay ≥ 18 on screen.
+                var label = UIKit.Text(labels, n.Name, n.Type == PassiveNodeType.Start ? 40 : 34, TextAnchor.UpperCenter, UITheme.TextColor);
+                label.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
                 var lt = label.rectTransform;
                 lt.anchorMin = lt.anchorMax = new Vector2(0.5f, 0.5f);
                 lt.pivot = new Vector2(0.5f, 1f);
                 lt.anchoredPosition = new Vector2(n.X, n.Y - size * 0.5f - 4f);
-                lt.sizeDelta = new Vector2(260f, 40f);
+                lt.sizeDelta = new Vector2(300f, 48f);
                 label.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
         }
@@ -313,8 +329,13 @@ namespace STG.CurveDash
         {
             var panel = UIKit.Panel(parent, "Info", 0.85f);
             var col = panel.rectTransform;
-            UIKit.Vertical(col, 10f, new RectOffset(32, 32, 22, 26));
-            UIKit.Size(panel, 520f, -1f, 0f, 1f);
+            UIKit.Vertical(col, 10f, new RectOffset(40, 40, 22, 26)); // clear of the frame art
+            if (Portrait)
+            {
+                var ile = UIKit.Size(panel, flexibleWidth: 1f, flexibleHeight: 0.28f);
+                ile.preferredHeight = 0f;
+            }
+            else UIKit.Size(panel, 520f, -1f, 0f, 1f);
 
             var view = _tree.View;
             int start = System.Math.Max(0, IndexOfStart(view.StartNode));
@@ -348,9 +369,9 @@ namespace STG.CurveDash
             var reset = UIKit.Button(col, resetLabel, DangerColor, OnReset, 24, 64f);
             UIKit.Size(reset, minHeight: 64f);
             if (_tree.RespecIsFree)
-                UIKit.Size(UIKit.Text(col, $"<color=#8a93a3>Respec is free until level {PassiveTreeService.FreeRespecBelowLevel}. Gold: {_tree.Gold}</color>", 19, TextAnchor.MiddleLeft), minHeight: 30f);
+                UIKit.Size(UIKit.Text(col, $"<color=#8a93a3>Respec is free until level {PassiveTreeService.FreeRespecBelowLevel}.</color>  Gold: <color=#f5d17f>{_tree.Gold}</color>", 22, TextAnchor.MiddleLeft), minHeight: 30f);
             else
-                UIKit.Size(UIKit.Text(col, $"<color=#8a93a3>Gold: {_tree.Gold}</color>", 19, TextAnchor.MiddleLeft), minHeight: 30f);
+                UIKit.Size(UIKit.Text(col, $"Gold: <color=#f5d17f>{_tree.Gold}</color>", 22, TextAnchor.MiddleLeft), minHeight: 30f);
         }
 
         void NodeDetails(RectTransform col, PassiveNode node)

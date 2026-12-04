@@ -39,6 +39,7 @@ namespace STG.CurveDash
             // systems
             // PoE 2 style skill slots: learned gems, actives + linked supports (gems are not socketed in gear).
             Container.BindInterfacesAndSelfTo<SkillLoadoutService>().AsSingle();
+            Container.BindInterfacesAndSelfTo<GemOfferService>().AsSingle();
             Container.Bind<GemLevelService>().AsSingle();
             // Stat engine: player ModDB + cached skill/defence outputs, rebuilt on equipment or level change.
             Container.BindInterfacesAndSelfTo<PlayerCalcService>().AsSingle().NonLazy();

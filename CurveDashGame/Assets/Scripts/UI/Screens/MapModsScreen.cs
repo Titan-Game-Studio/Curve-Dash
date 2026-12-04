@@ -58,6 +58,14 @@ namespace STG.CurveDash
                 return;
             }
 
+            if (Portrait)
+            {
+                // Portrait: the effect of the selection on top, the modifier list below it in one column.
+                Summary(Body);
+                ModList(Body);
+                return;
+            }
+
             var row = UIKit.Rect(Body, "Columns", typeof(HorizontalLayoutGroup));
             var hl = UIKit.Horizontal(row, 18f, null, false);
             hl.childForceExpandHeight = true;
@@ -73,44 +81,67 @@ namespace STG.CurveDash
             var col = panel.rectTransform;
             UIKit.Vertical(col, 10f, new RectOffset(36, 36, 22, 26));
             UIKit.Size(panel, flexibleWidth: 1f, flexibleHeight: 1f);
-            UIKit.Size(UIKit.Header(col, $"Choose up to {MapModifierService.MaxSelected}", 32), minHeight: 44f);
+            int chosen = _mods.Selected.Count;
+            UIKit.Size(UIKit.Header(col, $"Choose up to {MapModifierService.MaxSelected}   <size=24><color=#8a93a3>{chosen} / {MapModifierService.MaxSelected} chosen</color></size>", 32), minHeight: 44f);
 
-            var grid = UIKit.Rect(col, "Grid", typeof(GridLayoutGroup));
-            var g = grid.GetComponent<GridLayoutGroup>();
-            g.cellSize = new Vector2(500f, 150f);
-            g.spacing = new Vector2(14f, 14f);
-            g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            g.constraintCount = 2;
-            g.childAlignment = TextAnchor.UpperCenter;
-            UIKit.Size(grid, flexibleHeight: 1f);
-
-            foreach (var mod in _mods.Catalog.Mods) Card(grid, mod);
+            // Cards size to their text (no fixed cell): two per row in landscape, one in portrait; the list scrolls.
+            var list = UIKit.Scroll(col, "List", 14f);
+            UIKit.Size(list.parent.parent, flexibleHeight: 1f);
+            int perRow = Portrait ? 1 : 2;
+            RectTransform line = null;
+            var mods = _mods.Catalog.Mods;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                if (i % perRow == 0)
+                {
+                    line = UIKit.Rect(list, "Row", typeof(HorizontalLayoutGroup));
+                    UIKit.Horizontal(line, 14f).childForceExpandHeight = true;
+                }
+                Card(line, mods[i]);
+            }
+            for (int i = mods.Count % perRow; i > 0 && i < perRow; i++) // keep the last card half width
+                UIKit.Size(UIKit.Rect(line, "Spacer"), flexibleWidth: 1f).preferredWidth = 0f;
         }
 
         void Card(RectTransform parent, MapModDef mod)
         {
             bool on = _mods.IsSelected(mod);
-            var b = UIKit.Button(parent, "", on ? OnColor : OffColor, () => OnToggle(mod), 22, 150f);
+            var b = UIKit.Button(parent, "", on ? OnColor : OffColor, () => OnToggle(mod), 22, 120f);
             UIKit.Clear(b.transform);
             var rt = (RectTransform)b.transform;
-            UIKit.Vertical(rt, 4f, new RectOffset(22, 22, 14, 14));
+            var le = UIKit.Size(b, flexibleWidth: 1f);
+            le.minWidth = le.preferredWidth = 0f; // equal widths in a row
+            UIKit.Vertical(rt, 4f, new RectOffset(28, 28, 22, 22)); // clear of the frame art
 
-            UIKit.Size(UIKit.Text(rt, $"<b>{mod.Name}{(on ? "  <size=18>(on)</size>" : "")}</b>", 26, TextAnchor.MiddleLeft, on ? UITheme.Gold : UITheme.TextColor), minHeight: 36f);
+            // Chosen: gold frame, gold name and a star; the header counts the picks.
+            var titleRow = UIKit.Rect(rt, "Title", typeof(HorizontalLayoutGroup));
+            UIKit.Horizontal(titleRow, 10f, null, false).childAlignment = TextAnchor.MiddleLeft;
+            var title = UIKit.Text(titleRow, $"<b>{mod.Name}</b>", 26, TextAnchor.MiddleLeft, on ? UITheme.Gold : UITheme.TextColor);
+            UIKit.Size(title, minHeight: 36f, flexibleWidth: 1f);
+            if (on)
+            {
+                UIKit.Text(titleRow, "<b>CHOSEN</b>", 18, TextAnchor.MiddleRight, UITheme.Gold);
+                UIKit.Icon(titleRow, UITheme.Icon("chosen"), 34f);
+                var frame = b.transform.Find("ThemeFrame")?.GetComponent<Image>();
+                if (frame != null) frame.color = UITheme.Gold;
+            }
             _monsters.Clear();
             _rewards.Clear();
             MapModifierService.Describe(new[] { mod }, _monsters, _rewards);
-            UIKit.Text(rt, $"<color=#ff9a8a>{string.Join(", ", _monsters)}</color>", 19, TextAnchor.UpperLeft);
-            UIKit.Text(rt, $"<color=#9bd88f>{string.Join(", ", _rewards)}</color>", 19, TextAnchor.UpperLeft);
+            UIKit.Text(rt, $"<color=#ff9a8a>{string.Join(", ", _monsters)}</color>", 22, TextAnchor.UpperLeft);
+            UIKit.Text(rt, $"<color=#9bd88f>{string.Join(", ", _rewards)}</color>", 22, TextAnchor.UpperLeft);
         }
 
         void Summary(RectTransform parent)
         {
             var panel = UIKit.Panel(parent, "Summary", 0.85f);
             var col = panel.rectTransform;
-            UIKit.Vertical(col, 10f, new RectOffset(32, 32, 22, 26));
-            UIKit.Size(panel, 520f, -1f, 0f, 1f);
+            UIKit.Vertical(col, 10f, new RectOffset(40, 40, 22, 26)); // clear of the frame art
+            if (Portrait) UIKit.Size(panel, flexibleWidth: 1f, flexibleHeight: 0f); // sized to its lines
+            else UIKit.Size(panel, 520f, -1f, 0f, 1f);
 
             UIKit.Size(UIKit.Header(col, "Next run", 32), minHeight: 44f);
+            UIKit.Size(UIKit.Text(col, "<color=#8a93a3>Harder monsters, better rewards. Tap a modifier to add or remove it.</color>", 20, TextAnchor.UpperLeft), minHeight: 30f).preferredHeight = -1f;
             Effects(col, _mods.Selected, "No modifiers: a normal run.");
 
             if (_mods.SelectionDiffersFromActive)
@@ -120,10 +151,9 @@ namespace STG.CurveDash
                 UIKit.Size(UIKit.Text(col, "<color=#8a93a3>Changes apply when the next run starts.</color>", 20, TextAnchor.MiddleLeft), minHeight: 30f);
             }
 
-            UIKit.Size(UIKit.Rect(col, "Fill"), flexibleHeight: 1f);
+            if (!Portrait) UIKit.Size(UIKit.Rect(col, "Fill"), flexibleHeight: 1f);
             if (!string.IsNullOrEmpty(_message))
                 UIKit.Size(UIKit.Text(col, $"<color=#ff9a8a>{_message}</color>", 22, TextAnchor.MiddleLeft), minHeight: 36f);
-            UIKit.Size(UIKit.Text(col, "<color=#8a93a3>Harder monsters, better rewards. Tap a modifier to add or remove it.</color>", 20, TextAnchor.UpperLeft), minHeight: 60f);
         }
 
         void Effects(RectTransform col, IReadOnlyList<MapModDef> mods, string empty)

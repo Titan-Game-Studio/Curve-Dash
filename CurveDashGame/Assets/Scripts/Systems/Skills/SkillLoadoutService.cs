@@ -162,13 +162,48 @@ namespace STG.CurveDash
         public static bool IsSupport(GemItemData gem) => gem != null && gem.EmbeddedAbility is SupportAbilityData;
         public static bool IsAura(GemItemData gem) => gem?.EmbeddedAbility is PoEAbility p && p.SkillType == PoEAbilityType.Aura;
 
-        /// <summary>True when the support can link to the slot's active skill (or the slot has no active yet).</summary>
+        /// <summary>
+        /// True when the support can link to the slot's active skill. A slot without an active skill takes no
+        /// supports: a skill is never made of supports alone.
+        /// </summary>
         public bool Fits(GemItemData support, int index)
         {
             if (!(support?.EmbeddedAbility is SupportAbilityData s)) return false;
             var active = GetSlot(index)?.Active?.EmbeddedAbility as PoEAbility;
-            return active == null || s.IsCompatible(active);
+            return active != null && s.IsCompatible(active);
         }
+
+        /// <summary>True when an open slot has an active skill that <paramref name="support"/> can link to.</summary>
+        public bool FitsAnyOpenSlot(GemItemData support, bool needRoom = false)
+        {
+            for (int i = 0; i < Unlocked; i++)
+                if (Fits(support, i) && (!needRoom || GetSlot(i).Supports.Count < SupportsPerSkill)) return true;
+            return false;
+        }
+
+        /// <summary>True when any open slot holds an active skill.</summary>
+        public bool HasActiveSkill
+        {
+            get
+            {
+                EnsureLoaded();
+                for (int i = 0; i < Unlocked; i++) if (_slots[i].Active != null) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Every gem in the item catalog.</summary>
+        public List<GemItemData> AllGems()
+        {
+            var list = new List<GemItemData>();
+            var items = _assets?.MasterItemCatalog?.Items;
+            if (items == null) return list;
+            foreach (var item in items)
+                if (item is GemItemData g && g.EmbeddedAbility != null && !list.Contains(g)) list.Add(g);
+            return list;
+        }
+
+        public bool IsKnown(GemItemData gem) { EnsureLoaded(); return gem != null && _known.Contains(gem); }
 
         // ------------------------------------------------------------------ changes
 
@@ -201,7 +236,7 @@ namespace STG.CurveDash
             if (index < 0 || index >= SlotCount || gem == null || IsSupport(gem) || !_known.Contains(gem)) return false;
             if (index == 0 && IsAura(gem)) return false; // the main attack must be an attack or spell
             int from = SlotOf(gem);
-            if (from >= 0) _slots[from].Active = null;
+            if (from >= 0 && from != index) { _slots[from].Active = null; _slots[from].Supports.Clear(); }
             var s = _slots[index];
             s.Active = gem;
             s.Supports.RemoveAll(sup => !Fits(sup, index));
@@ -215,6 +250,7 @@ namespace STG.CurveDash
             var s = GetSlot(index);
             if (s?.Active == null) return;
             s.Active = null;
+            s.Supports.Clear(); // no skill made of supports alone
             Save();
             Changed?.Invoke();
         }
@@ -244,25 +280,30 @@ namespace STG.CurveDash
         }
 
         // Actives go to the first empty open slot (the main slot only takes non-auras); supports to the first slot
-        // whose active skill they fit and that has room. Returns the slot, or -1 when the gem stays unused.
+        // (in slot order) whose active skill they support and that has room. A support never goes to a slot without
+        // an active skill. Returns the slot, or -1 when the gem stays unused.
         int AutoPlace(GemItemData gem)
         {
+            int i = PlacementFor(gem);
+            if (i < 0) return -1;
+            if (IsSupport(gem)) _slots[i].Supports.Add(gem);
+            else _slots[i].Active = gem;
+            return i;
+        }
+
+        /// <summary>The slot a newly learned <paramref name="gem"/> would go to, or -1 if it would stay unused.</summary>
+        public int PlacementFor(GemItemData gem)
+        {
+            EnsureLoaded();
             int open = Unlocked;
             if (IsSupport(gem))
             {
                 for (int i = 0; i < open; i++)
-                {
-                    var s = _slots[i];
-                    if (s.Active != null && s.Supports.Count < SupportsPerSkill && Fits(gem, i)) { s.Supports.Add(gem); return i; }
-                }
+                    if (_slots[i].Supports.Count < SupportsPerSkill && Fits(gem, i) && !_slots[i].Supports.Contains(gem)) return i;
                 return -1;
             }
             for (int i = 0; i < open; i++)
-            {
-                if (_slots[i].Active != null || (i == 0 && IsAura(gem))) continue;
-                _slots[i].Active = gem;
-                return i;
-            }
+                if (_slots[i].Active == null && !(i == 0 && IsAura(gem))) return i;
             return -1;
         }
 
@@ -305,7 +346,7 @@ namespace STG.CurveDash
                     if (save == null) continue;
                     var a = FindGem(save.Active);
                     if (a != null && _known.Contains(a)) _slots[i].Active = a;
-                    if (save.Supports == null) continue;
+                    if (save.Supports == null || _slots[i].Active == null) continue;
                     foreach (var n in save.Supports)
                     {
                         var sup = FindGem(n);

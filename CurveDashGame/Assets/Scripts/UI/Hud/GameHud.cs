@@ -176,6 +176,14 @@ namespace STG.CurveDash
                 _levelUp.SetActive(false);
             }
 
+            // The Synty parts are placed at 0.4-0.7 scale: lift their small labels to the guide's minimum (§2).
+            ReadableSize(_lifeLabel, 22f);
+            ReadableSize(_manaLabel, 22f);
+            ReadableSize(_xpLabel, 20f);
+            foreach (var s in _items) ReadableSize(s.InputLabel, 18f);
+            foreach (var s in _flasks) ReadableSize(s.InputLabel, 20f);
+            foreach (var t in _objTexts) ReadableSize(t, 22f);
+
             _content.SetActive(false);
 
             _title = transform.Find("Title")?.gameObject;
@@ -395,8 +403,8 @@ namespace STG.CurveDash
         static readonly EquipmentSlot[] FlaskSlotOrder = { EquipmentSlot.Flask1, EquipmentSlot.Flask2, EquipmentSlot.Flask3 };
 
         /// <summary>
-        /// Flask slots: icon of the equipped flask, the empty part of its charges as the cooldown sweep, and "ON"
-        /// while its effect runs. Flasks are used automatically.
+        /// Flask slots: icon of the equipped flask, the empty part of its charges as the cooldown sweep, and the uses
+        /// left under it (gold while its effect runs). Flasks are used automatically.
         /// </summary>
         void UpdateFlasks()
         {
@@ -421,7 +429,14 @@ namespace STG.CurveDash
                 if (showSweep && item.CooldownFill != null) item.CooldownFill.fillAmount = missing;
                 if (item.CooldownLabel != null) item.CooldownLabel.text = "";
 
-                string tag = flask == null ? null : state != null && state.IsActive ? "ON" : (i + 1).ToString();
+                // Uses left (charges / charges per use); gold while the flask's effect runs. Flasks are used automatically.
+                string tag = null;
+                if (flask != null)
+                {
+                    int per = Mathf.Max(1, flask.ChargesUsedPerUse);
+                    int uses = Mathf.FloorToInt(charges / per), maxUses = Mathf.Max(1, flask.MaxCharges / per);
+                    tag = state != null && state.IsActive ? $"<color=#f5d17f>{uses}/{maxUses}</color>" : $"{uses}/{maxUses}";
+                }
                 if (tag != item.Tag)
                 {
                     item.Tag = tag;
@@ -521,20 +536,20 @@ namespace STG.CurveDash
 
         // ------------------------------------------------------------------ helpers
 
-        /// <summary>A Hotbar03 slot in the flask bar: icon, a radial charge overlay and the hotkey tag.</summary>
+        /// <summary>A HotBar01 slot in the flask bar: icon, a radial charge overlay and the hotkey number.</summary>
         static SkillItem BindFlask(Transform item)
         {
+            var hotkey = FindDeep<Transform>(item, "Input_Hotkey");
             var s = new SkillItem
             {
                 Root = item.gameObject,
-                Icon = Find<Image>(item, "Item/Icon/ICON"),
-                CooldownFill = Find<Image>(item, "Item/Charge"),
-                Input = item.Find("Item/Input_Hotkey")?.gameObject,
-                InputLabel = Find<TMP_Text>(item, "Item/Input_Hotkey/Input"),
+                Icon = FindDeep<Image>(item, "ICON"),
+                CooldownFill = FindDeep<Image>(item, "Charge"),
+                Input = hotkey != null ? hotkey.gameObject : null,
+                InputLabel = hotkey != null ? hotkey.GetComponentInChildren<TMP_Text>(true) : null,
             };
             s.Cooldown = s.CooldownFill != null ? s.CooldownFill.gameObject : null;
-            var anim = item.GetComponent<Animator>();
-            if (anim != null) anim.enabled = false;
+            foreach (var anim in item.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
             if (s.InputLabel != null) s.InputLabel.textWrappingMode = TextWrappingModes.NoWrap;
             if (s.Icon != null) { s.Icon.enabled = false; s.Icon.color = Color.white; }
             if (s.Cooldown != null) s.Cooldown.SetActive(false);
@@ -574,6 +589,22 @@ namespace STG.CurveDash
             if (s.Cooldown != null) s.Cooldown.SetActive(false);
             if (s.Input != null) s.Input.SetActive(false);
             return s;
+        }
+
+        /// <summary>
+        /// Raises <paramref name="text"/>'s font size so it shows at least <paramref name="minUnits"/> canvas units
+        /// after the scale of its parents (the HUD prefab places Synty parts scaled down).
+        /// </summary>
+        void ReadableSize(TMP_Text text, float minUnits)
+        {
+            if (text == null) return;
+            float scale = 1f;
+            for (var t = text.transform; t != null && t != transform; t = t.parent) scale *= t.localScale.y;
+            if (scale <= 0f) return;
+            text.enableAutoSizing = false;
+            float shown = text.fontSize * scale;
+            if (shown < minUnits) text.fontSize = minUnits / scale;
+            text.overflowMode = TextOverflowModes.Overflow;
         }
 
         static void PrepareSlider(Slider s)
